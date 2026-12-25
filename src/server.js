@@ -10,7 +10,10 @@ const addr = (a) => (a ? a.value.map((x) => ({ name: x.name || '', address: x.ad
 function start({ smtpPort = 1025, httpPort = 8025, host = '127.0.0.1', max = 500 } = {}) {
   const messages = [];
   const clients = new Set();
-  const page = fs.readFileSync(path.join(__dirname, '../public/index.html'));
+  const publicDir = path.join(__dirname, '../public');
+  const assetsDir = path.join(publicDir, 'assets');
+  const page = fs.readFileSync(path.join(publicDir, 'index.html'));
+  const mime = { '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
   const emit = (ev, data) => clients.forEach((c) => c.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`));
   const summary = (m) => ({
     id: m.id, from: m.from, to: m.to, subject: m.subject, date: m.date, size: m.size,
@@ -63,6 +66,16 @@ function start({ smtpPort = 1025, httpPort = 8025, host = '127.0.0.1', max = 500
   const web = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     const parts = url.pathname.split('/').filter(Boolean);
+    if (parts[0] === 'assets') {
+      const filePath = path.resolve(assetsDir, ...parts.slice(1));
+      if (!filePath.startsWith(assetsDir + path.sep) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+        res.writeHead(404);
+        return res.end('Not found');
+      }
+      const ext = path.extname(filePath);
+      res.writeHead(200, { 'Content-Type': mime[ext] || 'application/octet-stream', 'Cache-Control': 'public, max-age=86400' });
+      return fs.createReadStream(filePath).pipe(res);
+    }
     if (parts[0] !== 'api') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(page);

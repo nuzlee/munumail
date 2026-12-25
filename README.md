@@ -93,4 +93,4 @@ pm2 start munumail --name munumail && pm2 save
 
 - Email disimpan dalam memori dan hilang bila munumail dimatikan.
 - Hanya untuk pembangunan tempatan. Jangan dedahkan ke internet.
-- Font Poppins (Google Fonts) dan ikon AnimateIcons (jsDelivr) dimuat melalui CDN; tanpa internet, UI tetap berfungsi dengan font sistem.
+- Font Poppins dan ikon AnimateIcons disertakan sebagai aset tempatan (`public/assets`), jadi UI berfungsi 100% walaupun tanpa internet.
