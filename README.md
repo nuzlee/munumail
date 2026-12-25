@@ -8,29 +8,17 @@ Peti mel SMTP tempatan untuk pembangunan. Tangkap semua email daripada aplikasi 
 
 Keperluan: **Node.js 18+**.
 
-### 1. Pasang terus dalam projek (disyorkan)
+### 1. Pasang terus dalam projek (disyorkan — auto-config)
 
 ```bash
 npm install -D github:nuzlee/munumail
-```
-
-Jalankan dengan:
-
-```bash
 npx munumail
 ```
 
-Atau tambah skrip dalam `package.json` projek anda:
-
-```json
-{
-  "scripts": {
-    "mail": "munumail"
-  }
-}
-```
-
-Kemudian jalankan `npm run mail`.
+Apabila `npx munumail` dijalankan dalam folder projek anda, ia akan **auto-config secara automatik**:
+- Menambah skrip `"mail": "munumail"` dalam `package.json` (selepas itu boleh guna `npm run mail`).
+- Mengemas kini tetapan SMTP (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, dll.) dalam `.env` secara automatik jika projek mempunyai `.env` (seperti Laravel).
+- Guna `npx munumail --no-config` jika tidak mahu auto-config.
 
 ### 2. Pasang secara global
 
@@ -63,46 +51,29 @@ MAIL_ENCRYPTION=null
 
 Pilihan: tambah skrip `"mail": "munumail"` dalam `package.json` projek, kemudian `npm run mail`.
 
-## Auto-run
+## Auto-Run (Cara Paling Senang)
 
-`munumail` tidak bermula secara automatik bersama Laragon/XAMPP seperti Mailpit, tetapi anda boleh jadikannya auto-run dengan salah satu cara berikut:
+### 1. Auto-run bersama projek (Laravel `composer dev` / `npm run dev`)
 
-### 1. Laravel 11+ (`composer dev`)
-
-Tambah `"npx munumail"` ke dalam skrip `dev` di `composer.json`:
+Dalam projek **Laravel 11+**, tambah `"npx munumail"` ke dalam skrip `"dev"` di `composer.json` supaya ia hidup sekali bila anda jalankan `composer dev`:
 
 ```json
 "dev": [
-  "Composer\\Config::disableProcessTimeout",
-  "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74,#34d399\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"npm run dev\" \"npx munumail\" --names=server,queue,logs,vite,mail"
+    "Composer\\Config::disableProcessTimeout",
+    "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"npm run dev\" \"npx munumail\" --names=server,queue,vite,mail"
 ]
 ```
 
-### 2. Projek Node (`package.json`)
+### 2. Sentiasa hidup di latar belakang (seperti Laragon/XAMPP Mailpit)
 
-Gabungkan bersama pelayan pembangunan menggunakan `concurrently`:
-
-```bash
-npm install -D concurrently
-```
-
-```json
-{
-  "scripts": {
-    "dev": "concurrently \"vite\" \"munumail\""
-  }
-}
-```
-
-### 3. Latar Belakang (PM2 — alternatif servis Laragon/XAMPP)
+Pasang secara global bersama **PM2** (2 arahan sahaja):
 
 ```bash
 npm install -g github:nuzlee/munumail pm2
-pm2 start munumail --name munumail
-pm2 save
+pm2 start munumail --name munumail && pm2 save
 ```
 
-> **Nota Laragon:** Matikan *Mail Catcher / Mailpit* terbina dalam Laragon terlebih dahulu supaya tidak bertembung port `1025` dan `8025` (atau tukar port `munumail` dengan `--smtp-port` / `--http-port`).
+> **Nota Laragon:** Matikan Mail Catcher / Mailpit terbina dalam Laragon terlebih dahulu supaya tidak bertembung pada port `1025` dan `8025`.
 
 ## Pilihan
 
@@ -112,6 +83,7 @@ pm2 save
 | `--http-port` | `MUNUMAIL_HTTP_PORT` | 8025 |
 | `--host` | `MUNUMAIL_HOST` | 127.0.0.1 |
 | `--max` | `MUNUMAIL_MAX` | 500 |
+| `--no-config` | — | Langkau auto-config projek |
 
 ## API
 
