@@ -2,16 +2,51 @@
 
 Peti mel SMTP tempatan untuk pembangunan. Tangkap semua email daripada aplikasi anda dan lihat dalam UI web moden. Port lalai sama seperti Mailpit: **SMTP 1025**, **UI 8025**.
 
-## Pasang
+## Muat Turun & Pasang
+
+Keperluan: **Node.js 18+**.
+
+### 1. Pasang terus dalam projek (disyorkan)
 
 ```bash
-npm install -D github:USERNAME/munumail
+npm install -D github:nuzlee/munumail
+```
+
+Jalankan dengan:
+
+```bash
 npx munumail
 ```
 
-Atau global: `npm i -g github:USERNAME/munumail` kemudian `munumail`.
+Atau tambah skrip dalam `package.json` projek anda:
 
-Buka http://127.0.0.1:8025
+```json
+{
+  "scripts": {
+    "mail": "munumail"
+  }
+}
+```
+
+Kemudian jalankan `npm run mail`.
+
+### 2. Pasang secara global
+
+```bash
+npm install -g github:nuzlee/munumail
+munumail
+```
+
+### 3. Muat turun manual (Git Clone)
+
+```bash
+git clone https://github.com/nuzlee/munumail.git
+cd munumail
+npm install
+node bin/munumail.js
+```
+
+Selepas dijalankan, buka UI web di http://127.0.0.1:8025.
 
 ## Laravel
 
@@ -43,4 +78,4 @@ Pilihan: tambah skrip `"mail": "munumail"` dalam `package.json` projek, kemudian
 
 - Email disimpan dalam memori dan hilang bila munumail dimatikan.
 - Hanya untuk pembangunan tempatan. Jangan dedahkan ke internet.
-- Font Poppins dimuat dari Google Fonts; tanpa internet, UI guna font sistem.
+- Font Poppins (Google Fonts) dan ikon AnimateIcons (jsDelivr) dimuat melalui CDN; tanpa internet, UI tetap berfungsi dengan font sistem.
