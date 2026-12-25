@@ -17,6 +17,9 @@ npx munumail
 
 Apabila `npx munumail` dijalankan dalam folder projek anda, ia akan **auto-config secara automatik**:
 - Mengemas kini tetapan SMTP (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, dll.) dalam `.env` secara automatik jika projek mempunyai `.env` (seperti Laravel).
+- Mencipta **layout email moden** (dengan fon Poppins & ikon `@animateicons/vanilla` Lucide yang beranimasi apabila di-hover):
+  - **Laravel:** `resources/views/emails/layouts/munumail.blade.php`
+  - **Projek lain:** `emails/munumail-layout.html`
 - Guna `npx munumail --no-config` jika tidak mahu auto-config.
 
 ### 2. Pasang secara global

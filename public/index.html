@@ -116,7 +116,7 @@ function renderDetail(){
     <div class="body" id="view"></div>`;
   const v=$('#view');
   if(tab==='html'){
-    if(m.html){const f=document.createElement('iframe');f.sandbox='allow-popups allow-popups-to-escape-sandbox';f.style.maxWidth=width;f.srcdoc='<base target="_blank"><style>body{font-family:sans-serif}</style>'+m.html;v.appendChild(f)}
+    if(m.html){const f=document.createElement('iframe');f.sandbox='allow-scripts allow-popups allow-popups-to-escape-sandbox';f.style.maxWidth=width;f.srcdoc='<base target="_blank"><style>body{font-family:sans-serif}</style>'+m.html;v.appendChild(f)}
     else v.innerHTML='<pre>'+esc(m.text||'Email ini tiada kandungan HTML.')+'</pre>';
   }else if(tab==='text')v.innerHTML='<pre>'+esc(m.text||'Email ini tiada kandungan teks.')+'</pre>';
   else if(tab==='headers')v.innerHTML='<pre>'+esc(m.headers.join('\n'))+'</pre>';

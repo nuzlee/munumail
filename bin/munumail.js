@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { start } = require('../src/server');
+const { bladeLayout, htmlLayout } = require('../src/layout');
 const env = process.env;
 const o = {
   smtpPort: +env.MUNUMAIL_SMTP_PORT || 1025,
@@ -31,17 +32,38 @@ for (let i = 0; i < a.length; i++) {
 function autoConfig() {
   const cwd = process.cwd();
   const smtpHost = o.host === '0.0.0.0' ? '127.0.0.1' : o.host;
+  let isSelf = false;
   try {
     const pkgPath = path.join(cwd, 'package.json');
     if (fs.existsSync(pkgPath)) {
       const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-      if (pkg.name !== 'munumail') {
+      isSelf = pkg.name === 'munumail';
+      if (!isSelf) {
         pkg.scripts = pkg.scripts || {};
         if (!pkg.scripts.mail) {
           pkg.scripts.mail = 'munumail';
           fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
           console.log('  Auto-config: tambah skrip "mail": "munumail" dalam package.json');
         }
+      }
+    }
+  } catch {}
+  if (isSelf) return;
+  try {
+    const viewsDir = path.join(cwd, 'resources', 'views');
+    if (fs.existsSync(viewsDir)) {
+      const target = path.join(viewsDir, 'emails', 'layouts', 'munumail.blade.php');
+      if (!fs.existsSync(target)) {
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, bladeLayout, 'utf8');
+        console.log('  Auto-config: cipta layout email di resources/views/emails/layouts/munumail.blade.php');
+      }
+    } else if (fs.existsSync(path.join(cwd, 'package.json'))) {
+      const target = path.join(cwd, 'emails', 'munumail-layout.html');
+      if (!fs.existsSync(target)) {
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, htmlLayout, 'utf8');
+        console.log('  Auto-config: cipta layout email di emails/munumail-layout.html');
       }
     }
   } catch {}
