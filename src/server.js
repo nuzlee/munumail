@@ -1,0 +1,105 @@
+const { SMTPServer } = require('smtp-server');
+const { simpleParser } = require('mailparser');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const addr = (a) => (a ? a.value.map((x) => ({ name: x.name || '', address: x.address || '' })) : []);
+
+function start({ smtpPort = 1025, httpPort = 8025, host = '127.0.0.1', max = 500 } = {}) {
+  const messages = [];
+  const clients = new Set();
+  const page = fs.readFileSync(path.join(__dirname, '../public/index.html'));
+  const emit = (ev, data) => clients.forEach((c) => c.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`));
+  const summary = (m) => ({
+    id: m.id, from: m.from, to: m.to, subject: m.subject, date: m.date, size: m.size,
+    attachments: m.attachments.length, snippet: m.snippet,
+  });
+
+  const smtp = new SMTPServer({
+    authOptional: true,
+    disabledCommands: ['STARTTLS'],
+    size: 25 * 1024 * 1024,
+    onAuth: (_a, _s, cb) => cb(null, { user: 'munumail' }),
+    onData(stream, session, cb) {
+      const chunks = [];
+      stream.on('data', (c) => chunks.push(c));
+      stream.on('end', async () => {
+        try {
+          const raw = Buffer.concat(chunks);
+          const p = await simpleParser(raw);
+          const text = p.text || '';
+          const m = {
+            id: crypto.randomUUID().slice(0, 8),
+            from: addr(p.from)[0] || { name: '', address: session.envelope.mailFrom.address || '' },
+            to: addr(p.to), cc: addr(p.cc),
+            rcpt: session.envelope.rcptTo.map((r) => r.address),
+            subject: p.subject || '(tiada subjek)',
+            date: (p.date || new Date()).toISOString(),
+            size: raw.length,
+            html: p.html || '', text,
+            snippet: text.replace(/\s+/g, ' ').trim().slice(0, 120),
+            headers: (p.headerLines || []).map((h) => h.line),
+            attachments: (p.attachments || []).map((a) => ({
+              filename: a.filename || 'lampiran', contentType: a.contentType, size: a.size, content: a.content,
+            })),
+          };
+          messages.unshift(m);
+          if (messages.length > max) messages.length = max;
+          emit('new', summary(m));
+          cb();
+        } catch (e) { cb(e); }
+      });
+    },
+  });
+  smtp.on('error', (e) => console.error('SMTP:', e.message));
+
+  const json = (res, data, code = 200) => {
+    res.writeHead(code, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(data));
+  };
+
+  const web = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://x');
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (parts[0] !== 'api') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(page);
+    }
+    if (parts[1] === 'events') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+      res.write(': ok\n\n');
+      clients.add(res);
+      return req.on('close', () => clients.delete(res));
+    }
+    if (parts[1] !== 'messages') return json(res, { error: 'tidak dijumpai' }, 404);
+    const id = parts[2];
+    const m = id && messages.find((x) => x.id === id);
+    if (req.method === 'GET' && !id) return json(res, messages.map(summary));
+    if (req.method === 'DELETE' && !id) { messages.length = 0; emit('clear', {}); return json(res, { ok: true }); }
+    if (!m) return json(res, { error: 'email tidak dijumpai' }, 404);
+    if (req.method === 'DELETE') {
+      messages.splice(messages.indexOf(m), 1); emit('delete', { id }); return json(res, { ok: true });
+    }
+    if (parts[3] === 'attachments') {
+      const a = m.attachments[+parts[4]];
+      if (!a) return json(res, { error: 'lampiran tidak dijumpai' }, 404);
+      res.writeHead(200, {
+        'Content-Type': a.contentType,
+        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(a.filename)}`,
+      });
+      return res.end(a.content);
+    }
+    const { attachments, ...rest } = m;
+    json(res, { ...rest, attachments: attachments.map((a) => ({ filename: a.filename, contentType: a.contentType, size: a.size })) });
+  });
+
+  return new Promise((resolve, reject) => {
+    smtp.once('error', reject);
+    web.once('error', reject);
+    smtp.listen(smtpPort, host, () => web.listen(httpPort, host, () => resolve({ smtp, web, messages })));
+  });
+}
+
+module.exports = { start };

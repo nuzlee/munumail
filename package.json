@@ -1,0 +1,12 @@
+{
+  "name": "munumail",
+  "version": "1.0.0",
+  "description": "Peti mel tempatan untuk pembangunan: tangkap email SMTP dan lihat dalam UI web moden.",
+  "license": "MIT",
+  "bin": { "munumail": "bin/munumail.js" },
+  "main": "src/server.js",
+  "files": ["bin", "src", "public", "README.md"],
+  "engines": { "node": ">=18" },
+  "keywords": ["mail", "smtp", "mailpit", "laravel", "development"],
+  "dependencies": { "mailparser": "^3.7.1", "smtp-server": "^3.13.6" }
+}
