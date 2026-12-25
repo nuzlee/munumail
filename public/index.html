@@ -89,7 +89,7 @@ const saveSeen=()=>{try{localStorage.setItem('mm-seen',JSON.stringify([...seen].
 const person=p=>p?(p.name||p.address):'(tidak diketahui)';
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
 const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
-const when=d=>{const t=new Date(d),n=new Date();return t.toDateString()===n.toDateString()?t.toLocaleTimeString('ms-MY',{hour:'2-digit',minute:'2-digit'}):t.toLocaleDateString('ms-MY',{day:'numeric',month:'short'})};
+const when=d=>{const t=new Date(d),n=new Date();return t.toDateString()===n.toDateString()?t.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true}):t.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
 const addrs=l=>(l||[]).map(person).join(', ')||'-';
 
 function renderList(){
@@ -110,7 +110,7 @@ function renderDetail(){
   if(m.attachments.length)tabs.push(['att','Lampiran ('+m.attachments.length+')','paperclip']);
   p.innerHTML=`<div class="head"><div class="row"><button id="back" style="display:none"><animate-icons name="arrow-left" size="15"></animate-icons>Kembali</button><button id="del" class="danger" style="margin-left:auto"><animate-icons name="trash-2" size="15"></animate-icons>Padam</button></div>
     <h2>${esc(m.subject)}</h2>
-    <div class="meta"><span>From</span><b>${esc(person(m.from))} &lt;${esc(m.from.address)}&gt;</b><span>To</span><b>${esc(addrs(m.to))}</b>${m.cc.length?`<span>Cc</span><b>${esc(addrs(m.cc))}</b>`:''}<span>Date</span><b>${new Date(m.date).toLocaleString('ms-MY')} (${kb(m.size)})</b></div></div>
+    <div class="meta"><span>From</span><b>${esc(person(m.from))} &lt;${esc(m.from.address)}&gt;</b><span>To</span><b>${esc(addrs(m.to))}</b>${m.cc.length?`<span>Cc</span><b>${esc(addrs(m.cc))}</b>`:''}<span>Date</span><b>${new Date(m.date).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).replace(/\b(am|pm)\b/i,s=>s.toUpperCase())} (${kb(m.size)})</b></div></div>
     <div class="tabs">${tabs.map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-tab="${t[0]}"><animate-icons name="${t[2]}" size="15"></animate-icons>${t[1]}</button>`).join('')}
       ${tab==='html'?`<div class="sizes">${[['100%','Desktop','monitor'],['768px','Tablet','tablet'],['375px','Telefon','smartphone']].map(s=>`<button data-w="${s[0]}" class="${width===s[0]?'on':''}"><animate-icons name="${s[2]}" size="14"></animate-icons>${s[1]}</button>`).join('')}</div>`:''}</div>
     <div class="body" id="view"></div>`;
