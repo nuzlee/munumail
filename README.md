@@ -53,9 +53,9 @@ pm2 start munumail --name munumail && pm2 save
 
 ## Nota
 
-- Email disimpan dalam memori dan hilang bila munumail dimatikan.
-- Hanya untuk pembangunan tempatan. Jangan dedahkan ke internet.
-- Font Poppins dan ikon AnimateIcons disertakan sebagai aset tempatan (`public/assets`), jadi UI berfungsi 100% walaupun tanpa internet.
-- Dibangunkan oleh **nuzlee.dev**.
-- Projek ini tidak ada sebarang proses pengumpulan data.
-- Hanya untuk kegunaan pembangun (developer/programmer).
+- **Penyimpanan:** Semua email disimpan dalam memori (RAM) dan dipadam apabila munumail dihentikan.
+- **Keselamatan:** Untuk persekitaran pembangunan tempatan sahaja. Tidak sesuai digunakan pada production atau didedahkan kepada internet awam.
+- **Mod Offline:** Font Poppins dan ikon AnimateIcons tersedia secara tempatan (`public/assets`), tanpa memerlukan sambungan internet.
+- **Privasi:** Tiada pengumpulan data, analitik atau penjejakan pengguna.
+- **Sasaran Pengguna:** Developer dan programmer.
+- **Pembangun:** nuzlee.dev
