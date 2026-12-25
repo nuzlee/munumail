@@ -16,7 +16,6 @@ npx munumail
 ```
 
 Apabila `npx munumail` dijalankan dalam folder projek anda, ia akan **auto-config secara automatik**:
-- Menambah skrip `"mail": "munumail"` dalam `package.json` (selepas itu boleh guna `npm run mail`).
 - Mengemas kini tetapan SMTP (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, dll.) dalam `.env` secara automatik jika projek mempunyai `.env` (seperti Laravel).
 - Guna `npx munumail --no-config` jika tidak mahu auto-config.
 
@@ -40,6 +39,8 @@ Selepas dijalankan, buka UI web di http://127.0.0.1:8025.
 
 ## Laravel
 
+Jika `.env` sudah ada, `npx munumail` akan kemas kini tetapan ini secara automatik:
+
 ```env
 MAIL_MAILER=smtp
 MAIL_HOST=127.0.0.1
@@ -48,8 +49,6 @@ MAIL_USERNAME=null
 MAIL_PASSWORD=null
 MAIL_ENCRYPTION=null
 ```
-
-Pilihan: tambah skrip `"mail": "munumail"` dalam `package.json` projek, kemudian `npm run mail`.
 
 ## Auto-Run (Cara Paling Senang)
 
