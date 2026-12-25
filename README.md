@@ -63,6 +63,47 @@ MAIL_ENCRYPTION=null
 
 Pilihan: tambah skrip `"mail": "munumail"` dalam `package.json` projek, kemudian `npm run mail`.
 
+## Auto-run
+
+`munumail` tidak bermula secara automatik bersama Laragon/XAMPP seperti Mailpit, tetapi anda boleh jadikannya auto-run dengan salah satu cara berikut:
+
+### 1. Laravel 11+ (`composer dev`)
+
+Tambah `"npx munumail"` ke dalam skrip `dev` di `composer.json`:
+
+```json
+"dev": [
+  "Composer\\Config::disableProcessTimeout",
+  "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74,#34d399\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"npm run dev\" \"npx munumail\" --names=server,queue,logs,vite,mail"
+]
+```
+
+### 2. Projek Node (`package.json`)
+
+Gabungkan bersama pelayan pembangunan menggunakan `concurrently`:
+
+```bash
+npm install -D concurrently
+```
+
+```json
+{
+  "scripts": {
+    "dev": "concurrently \"vite\" \"munumail\""
+  }
+}
+```
+
+### 3. Latar Belakang (PM2 — alternatif servis Laragon/XAMPP)
+
+```bash
+npm install -g github:nuzlee/munumail pm2
+pm2 start munumail --name munumail
+pm2 save
+```
+
+> **Nota Laragon:** Matikan *Mail Catcher / Mailpit* terbina dalam Laragon terlebih dahulu supaya tidak bertembung port `1025` dan `8025` (atau tukar port `munumail` dengan `--smtp-port` / `--http-port`).
+
 ## Pilihan
 
 | Bendera | Env | Lalai |
