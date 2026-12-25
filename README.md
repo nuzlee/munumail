@@ -2,6 +2,8 @@
 
 Peti mel SMTP tempatan untuk pembangunan. Tangkap semua email daripada aplikasi anda dan lihat dalam UI web moden. Port lalai sama seperti Mailpit: **SMTP 1025**, **UI 8025**.
 
+![Paparan UI munumail](docs/preview.png)
+
 ## Muat Turun & Pasang
 
 Keperluan: **Node.js 18+**.
