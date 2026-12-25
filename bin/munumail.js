@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { start } = require('../src/server');
-const { bladeLayout, htmlLayout } = require('../src/layout');
+const { renderEmailLayout } = require('../src/email-layout');
 const env = process.env;
 const o = {
   smtpPort: +env.MUNUMAIL_SMTP_PORT || 1025,
@@ -48,25 +48,6 @@ function autoConfig() {
       }
     }
   } catch {}
-  if (isSelf) return;
-  try {
-    const viewsDir = path.join(cwd, 'resources', 'views');
-    if (fs.existsSync(viewsDir)) {
-      const target = path.join(viewsDir, 'emails', 'layouts', 'munumail.blade.php');
-      if (!fs.existsSync(target)) {
-        fs.mkdirSync(path.dirname(target), { recursive: true });
-        fs.writeFileSync(target, bladeLayout, 'utf8');
-        console.log('  Auto-config: cipta layout email di resources/views/emails/layouts/munumail.blade.php');
-      }
-    } else if (fs.existsSync(path.join(cwd, 'package.json'))) {
-      const target = path.join(cwd, 'emails', 'munumail-layout.html');
-      if (!fs.existsSync(target)) {
-        fs.mkdirSync(path.dirname(target), { recursive: true });
-        fs.writeFileSync(target, htmlLayout, 'utf8');
-        console.log('  Auto-config: cipta layout email di emails/munumail-layout.html');
-      }
-    }
-  } catch {}
   try {
     const envPath = path.join(cwd, '.env');
     if (fs.existsSync(envPath)) {
@@ -89,6 +70,19 @@ function autoConfig() {
           fs.writeFileSync(envPath, next, 'utf8');
           console.log(`  Auto-config: kemas kini tetapan SMTP dalam .env (${smtpHost}:${o.smtpPort})`);
         }
+      }
+    }
+  } catch {}
+  try {
+    if (!isSelf) {
+      const isLaravel = fs.existsSync(path.join(cwd, 'artisan')) || fs.existsSync(path.join(cwd, 'resources', 'views'));
+      const layoutPath = isLaravel
+        ? path.join(cwd, 'resources', 'views', 'emails', 'layout.blade.php')
+        : path.join(cwd, 'emails', 'layout.html');
+      if (!fs.existsSync(layoutPath)) {
+        fs.mkdirSync(path.dirname(layoutPath), { recursive: true });
+        fs.writeFileSync(layoutPath, renderEmailLayout(isLaravel), 'utf8');
+        console.log(`  Auto-config: cipta layout email moden di ${path.relative(cwd, layoutPath)}`);
       }
     }
   } catch {}
