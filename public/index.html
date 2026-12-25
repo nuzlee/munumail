@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@animateicons/vanilla/dist/cdn/lucide.js" defer></script>
 <style>
 :root{--bg:#EEF1F7;--panel:#fff;--ink:#161B33;--muted:#69708F;--line:#E1E5F0;--accent:#3A56F0;--sel:#E9EDFF;--danger:#C73A4B}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0E111F;--panel:#161A2C;--ink:#E8EBF7;--muted:#8C93B3;--line:#252A44;--accent:#8196FF;--sel:#20264A;--danger:#FF7A8A}}
@@ -14,8 +15,9 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{font-family:'Poppins',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;display:grid;grid-template-columns:380px 1fr;gap:12px;padding:12px}
-button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 button:hover{background:var(--sel)}
+animate-icons{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pane{background:var(--panel);border-radius:16px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .top{padding:16px 16px 12px;display:flex;flex-direction:column;gap:12px}
@@ -23,7 +25,9 @@ button:hover{background:var(--sel)}
 .brand small{font-weight:400;color:var(--muted);font-size:12px;margin-left:auto}
 .live{width:8px;height:8px;border-radius:50%;background:#2FB171}
 .live.off{background:var(--danger)}
-input[type=search]{font:inherit;width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.search-wrap{position:relative;display:flex;align-items:center}
+.search-wrap animate-icons{position:absolute;left:11px;color:var(--muted);pointer-events:none}
+input[type=search]{font:inherit;width:100%;padding:9px 12px 9px 36px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .row{display:flex;gap:8px;align-items:center}
 .list{overflow:auto;flex:1;border-top:1px solid var(--line)}
 .item{display:grid;grid-template-columns:36px 1fr auto;gap:10px;padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--line)}
@@ -38,7 +42,7 @@ input[type=search]{font:inherit;width:100%;padding:9px 12px;border:1px solid var
 .item .d{font-size:11px;color:var(--muted);text-align:right}
 .item.unread .f,.item.unread .s{font-weight:600}
 .item.unread .d::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px}
-.empty{margin:auto;text-align:center;color:var(--muted);padding:32px;max-width:340px}
+.empty{margin:auto;text-align:center;color:var(--muted);padding:32px;max-width:340px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .empty code{background:var(--bg);padding:2px 6px;border-radius:6px;font-size:12px}
 .head{padding:20px 24px 0}
 .head h2{margin:0 0 14px;font-size:20px;font-weight:600;line-height:1.35}
@@ -64,11 +68,11 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;font:13px/1.6 ui-monospa
 <body>
 <section class="pane" id="listPane">
   <div class="top">
-    <div class="brand"><span class="live" id="live" title="Sambungan masa nyata"></span>munumail<small id="count"></small></div>
-    <input type="search" id="q" placeholder="Cari pengirim, penerima atau subjek" aria-label="Cari email">
+    <div class="brand"><span class="live" id="live" title="Sambungan masa nyata"></span><animate-icons name="mail" size="20" color="var(--accent)"></animate-icons>munumail<small id="count"></small></div>
+    <div class="search-wrap"><animate-icons name="search" size="16"></animate-icons><input type="search" id="q" placeholder="Cari pengirim, penerima atau subjek" aria-label="Cari email"></div>
     <div class="row">
-      <button id="theme">Tukar tema</button>
-      <button id="clear" class="danger" style="margin-left:auto">Padam semua</button>
+      <button id="theme"><animate-icons id="themeIcon" name="moon" size="15"></animate-icons>Tukar tema</button>
+      <button id="clear" class="danger" style="margin-left:auto"><animate-icons name="trash-2" size="15"></animate-icons>Padam semua</button>
     </div>
   </div>
   <div class="list" id="list"></div>
@@ -90,23 +94,23 @@ function renderList(){
   const k=q.toLowerCase();
   const v=msgs.filter(m=>!k||[m.subject,m.from.name,m.from.address,...m.to.map(t=>t.address)].join(' ').toLowerCase().includes(k));
   $('#count').textContent=msgs.length+' email';
-  if(!v.length){$('#list').innerHTML=`<div class="empty">${msgs.length?'Tiada email sepadan dengan carian.':'Peti mel kosong. Hantar email ke <code>127.0.0.1:1025</code> dan ia akan muncul di sini.'}</div>`;return}
+  if(!v.length){$('#list').innerHTML=`<div class="empty"><animate-icons name="${msgs.length?'search':'inbox'}" size="32"></animate-icons><div>${msgs.length?'Tiada email sepadan dengan carian.':'Peti mel kosong. Hantar email ke <code>127.0.0.1:1025</code> dan ia akan muncul di sini.'}</div></div>`;return}
   $('#list').innerHTML=v.map(m=>`<div class="item ${m.id===sel?'sel':''} ${seen.has(m.id)?'':'unread'}" data-id="${m.id}" tabindex="0">
     <div class="av" style="background:hsl(${hue(m.from.address)} 50% 42%)">${esc(person(m.from)[0].toUpperCase())}</div>
     <div class="t"><div class="f">${esc(person(m.from))}</div><div class="s">${esc(m.subject)}</div><div class="p">${esc(m.snippet)}</div></div>
-    <div class="d">${when(m.date)}${m.attachments?'<br>'+m.attachments+' lampiran':''}</div></div>`).join('');
+    <div class="d">${when(m.date)}${m.attachments?'<br><span style="display:inline-flex;align-items:center;gap:3px"><animate-icons name="paperclip" size="12"></animate-icons>'+m.attachments+'</span>':''}</div></div>`).join('');
 }
 function renderDetail(){
   const p=$('#detailPane');
-  if(!cur){p.innerHTML='<div class="empty">Pilih email di sebelah kiri untuk melihat kandungannya.</div>';return}
+  if(!cur){p.innerHTML='<div class="empty"><animate-icons name="mail-open" size="32"></animate-icons><div>Pilih email di sebelah kiri untuk melihat kandungannya.</div></div>';return}
   const m=cur;
-  const tabs=[['html','HTML'],['text','Teks'],['headers','Header']];
-  if(m.attachments.length)tabs.push(['att','Lampiran ('+m.attachments.length+')']);
-  p.innerHTML=`<div class="head"><div class="row"><button id="back" style="display:none">Kembali</button><button id="del" class="danger" style="margin-left:auto">Padam</button></div>
+  const tabs=[['html','HTML','code'],['text','Teks','file-text'],['headers','Header','list']];
+  if(m.attachments.length)tabs.push(['att','Lampiran ('+m.attachments.length+')','paperclip']);
+  p.innerHTML=`<div class="head"><div class="row"><button id="back" style="display:none"><animate-icons name="arrow-left" size="15"></animate-icons>Kembali</button><button id="del" class="danger" style="margin-left:auto"><animate-icons name="trash-2" size="15"></animate-icons>Padam</button></div>
     <h2>${esc(m.subject)}</h2>
     <div class="meta"><span>Daripada</span><b>${esc(person(m.from))} &lt;${esc(m.from.address)}&gt;</b><span>Kepada</span><b>${esc(addrs(m.to))}</b>${m.cc.length?`<span>Cc</span><b>${esc(addrs(m.cc))}</b>`:''}<span>Tarikh</span><b>${new Date(m.date).toLocaleString('ms-MY')} (${kb(m.size)})</b></div></div>
-    <div class="tabs">${tabs.map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}
-      ${tab==='html'?`<div class="sizes">${[['100%','Desktop'],['768px','Tablet'],['375px','Telefon']].map(s=>`<button data-w="${s[0]}" class="${width===s[0]?'on':''}">${s[1]}</button>`).join('')}</div>`:''}</div>
+    <div class="tabs">${tabs.map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-tab="${t[0]}"><animate-icons name="${t[2]}" size="15"></animate-icons>${t[1]}</button>`).join('')}
+      ${tab==='html'?`<div class="sizes">${[['100%','Desktop','monitor'],['768px','Tablet','tablet'],['375px','Telefon','smartphone']].map(s=>`<button data-w="${s[0]}" class="${width===s[0]?'on':''}"><animate-icons name="${s[2]}" size="14"></animate-icons>${s[1]}</button>`).join('')}</div>`:''}</div>
     <div class="body" id="view"></div>`;
   const v=$('#view');
   if(tab==='html'){
@@ -114,7 +118,7 @@ function renderDetail(){
     else v.innerHTML='<pre>'+esc(m.text||'Email ini tiada kandungan HTML.')+'</pre>';
   }else if(tab==='text')v.innerHTML='<pre>'+esc(m.text||'Email ini tiada kandungan teks.')+'</pre>';
   else if(tab==='headers')v.innerHTML='<pre>'+esc(m.headers.join('\n'))+'</pre>';
-  else v.innerHTML=m.attachments.map((a,i)=>`<a class="att" href="/api/messages/${m.id}/attachments/${i}">${esc(a.filename)}<span>${esc(a.contentType)} · ${kb(a.size)}</span></a>`).join('');
+  else v.innerHTML=m.attachments.map((a,i)=>`<a class="att" href="/api/messages/${m.id}/attachments/${i}"><animate-icons name="paperclip" size="16"></animate-icons>${esc(a.filename)}<span>${esc(a.contentType)} · ${kb(a.size)}</span><animate-icons name="download" size="16"></animate-icons></a>`).join('');
   if(innerWidth<=820)$('#back').style.display='';
 }
 async function pick(id){
@@ -128,12 +132,17 @@ $('#detailPane').onclick=async e=>{
   const t=e.target.closest('[data-tab]'),w=e.target.closest('[data-w]');
   if(t){tab=t.dataset.tab;renderDetail()}
   else if(w){width=w.dataset.w;renderDetail()}
-  else if(e.target.id==='del'){await fetch('/api/messages/'+cur.id,{method:'DELETE'})}
-  else if(e.target.id==='back'){document.body.classList.remove('open')}
+  else if(e.target.closest('#del')){await fetch('/api/messages/'+cur.id,{method:'DELETE'})}
+  else if(e.target.closest('#back')){document.body.classList.remove('open')}
 };
 $('#q').oninput=e=>{q=e.target.value;renderList()};
 $('#clear').onclick=async()=>{if(msgs.length&&confirm('Padam semua email?'))await fetch('/api/messages',{method:'DELETE'})};
-$('#theme').onclick=()=>{const d=document.documentElement,dark=getComputedStyle(d).getPropertyValue('--bg').trim()==='#0E111F';d.dataset.theme=dark?'light':'dark'};
+const syncThemeIcon=()=>{const dark=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()==='#0E111F';$('#themeIcon').setAttribute('name',dark?'sun':'moon')};
+$('#theme').onclick=()=>{const d=document.documentElement,dark=getComputedStyle(d).getPropertyValue('--bg').trim()==='#0E111F';d.dataset.theme=dark?'light':'dark';syncThemeIcon()};
+syncThemeIcon();
+const hoverSel='button,a.att,.brand,.search-wrap,.item';
+document.addEventListener('mouseover',e=>{const h=e.target.closest(hoverSel);if(h&&!h.contains(e.relatedTarget))h.querySelectorAll('animate-icons').forEach(i=>i.startAnimation?.())});
+document.addEventListener('mouseout',e=>{const h=e.target.closest(hoverSel);if(h&&!h.contains(e.relatedTarget))h.querySelectorAll('animate-icons').forEach(i=>i.stopAnimation?.())});
 function connect(){
   const es=new EventSource('/api/events');
   es.onopen=()=>{$('#live').classList.remove('off');load()};
