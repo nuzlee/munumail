@@ -84,6 +84,25 @@ function autoConfig() {
         fs.writeFileSync(layoutPath, renderEmailLayout(isLaravel), 'utf8');
         console.log(`  Auto-config: cipta layout email moden di ${path.relative(cwd, layoutPath)}`);
       }
+      const composerPath = path.join(cwd, 'composer.json');
+      if (isLaravel && fs.existsSync(composerPath)) {
+        const composer = JSON.parse(fs.readFileSync(composerPath, 'utf8'));
+        const dev = composer.scripts && composer.scripts.dev;
+        if (Array.isArray(dev)) {
+          const idx = dev.findIndex((s) => typeof s === 'string' && s.includes('concurrently') && !s.includes('munumail'));
+          if (idx !== -1) {
+            let cmd = dev[idx];
+            if (cmd.includes('--names=')) {
+              cmd = cmd.replace(/--names=([^\s]+)/, '--names=$1,mail').replace(/\s+--names=/, ' "npx munumail" --names=');
+            } else {
+              cmd += ' "npx munumail"';
+            }
+            dev[idx] = cmd;
+            fs.writeFileSync(composerPath, JSON.stringify(composer, null, 4) + '\n', 'utf8');
+            console.log('  Auto-config: tambah auto-run "npx munumail" dalam composer.json (composer dev)');
+          }
+        }
+      }
     }
   } catch {}
 }

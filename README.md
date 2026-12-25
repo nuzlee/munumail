@@ -4,69 +4,31 @@ Peti mel SMTP tempatan untuk pembangunan. Tangkap semua email daripada aplikasi 
 
 ![Paparan UI munumail](docs/preview.png)
 
-## Muat Turun & Pasang
+## Cara Paling Senang Pasang & Auto-Run
 
 Keperluan: **Node.js 18+**.
 
-### 1. Pasang terus dalam projek (disyorkan — auto-config)
+### Pilihan 1: Pasang dalam projek (Auto-Config & Auto-Run — tiada edit manual)
+
+Jalankan 2 arahan ini sahaja dalam folder projek anda:
 
 ```bash
 npm install -D github:nuzlee/munumail
 npx munumail
 ```
 
-Apabila `npx munumail` dijalankan dalam folder projek anda, ia akan **auto-config secara automatik**:
-- Mengemas kini tetapan SMTP (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, dll.) dalam `.env` secara automatik jika projek mempunyai `.env` (seperti Laravel).
-- Mencipta **layout email moden** (fon Poppins + `@animateicons/vanilla` Lucide dengan animasi hover) di `resources/views/emails/layout.blade.php` (untuk projek Laravel) atau `emails/layout.html` (untuk projek lain) jika belum wujud.
-- Guna `npx munumail --no-config` jika tidak mahu auto-config.
+Semuanya akan **dikonfigurasi secara automatik**:
+- Mengemas kini tetapan SMTP dalam `.env` (`127.0.0.1:1025`) secara automatik.
+- Menambah `"npx munumail"` ke dalam `composer.json` (`composer dev`) secara automatik untuk projek Laravel 11+ supaya ia **auto-run** setiap kali anda jalankan `composer dev`.
+- Mencipta **layout email moden** (fon Poppins + AnimateIcons) di `resources/views/emails/layout.blade.php` (Laravel) atau `emails/layout.html` (projek lain).
 
-### 2. Pasang secara global
+Buka UI web di http://127.0.0.1:8025.
 
-```bash
-npm install -g github:nuzlee/munumail
-munumail
-```
+> Guna `npx munumail --no-config` jika tidak mahu auto-config.
 
-### 3. Muat turun manual (Git Clone)
+### Pilihan 2: Sentiasa hidup di latar belakang (untuk semua projek / Laragon / XAMPP)
 
-```bash
-git clone https://github.com/nuzlee/munumail.git
-cd munumail
-npm install
-node bin/munumail.js
-```
-
-Selepas dijalankan, buka UI web di http://127.0.0.1:8025.
-
-## Laravel
-
-Jika `.env` sudah ada, `npx munumail` akan kemas kini tetapan ini secara automatik:
-
-```env
-MAIL_MAILER=smtp
-MAIL_HOST=127.0.0.1
-MAIL_PORT=1025
-MAIL_USERNAME=null
-MAIL_PASSWORD=null
-MAIL_ENCRYPTION=null
-```
-
-## Auto-Run (Cara Paling Senang)
-
-### 1. Auto-run bersama projek (Laravel `composer dev` / `npm run dev`)
-
-Dalam projek **Laravel 11+**, tambah `"npx munumail"` ke dalam skrip `"dev"` di `composer.json` supaya ia hidup sekali bila anda jalankan `composer dev`:
-
-```json
-"dev": [
-    "Composer\\Config::disableProcessTimeout",
-    "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"npm run dev\" \"npx munumail\" --names=server,queue,vite,mail"
-]
-```
-
-### 2. Sentiasa hidup di latar belakang (seperti Laragon/XAMPP Mailpit)
-
-Pasang secara global bersama **PM2** (2 arahan sahaja):
+Pasang sekali sahaja secara global bersama PM2 — tidak perlu pasang dalam setiap projek:
 
 ```bash
 npm install -g github:nuzlee/munumail pm2
@@ -75,7 +37,7 @@ pm2 start munumail --name munumail && pm2 save
 
 > **Nota Laragon:** Matikan Mail Catcher / Mailpit terbina dalam Laragon terlebih dahulu supaya tidak bertembung pada port `1025` dan `8025`.
 
-## Pilihan
+## Pilihan CLI
 
 | Bendera | Env | Lalai |
 |---|---|---|
