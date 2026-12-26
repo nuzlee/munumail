@@ -1,0 +1,361 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"net"
+	"net/http"
+	"net/url"
+	"path"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+)
+
+type Address struct {
+	Name    string `json:"name"`
+	Address string `json:"address"`
+}
+
+type Attachment struct {
+	Filename    string `json:"filename"`
+	ContentType string `json:"contentType"`
+	Size        int    `json:"size"`
+	Content     []byte `json:"-"`
+}
+
+type Message struct {
+	ID          string       `json:"id"`
+	From        Address      `json:"from"`
+	To          []Address    `json:"to"`
+	CC          []Address    `json:"cc"`
+	Rcpt        []string     `json:"rcpt"`
+	Subject     string       `json:"subject"`
+	Date        string       `json:"date"`
+	Size        int          `json:"size"`
+	HTML        string       `json:"html"`
+	Text        string       `json:"text"`
+	OTP         string       `json:"otp"`
+	Snippet     string       `json:"snippet"`
+	Headers     []string     `json:"headers"`
+	Attachments []Attachment `json:"attachments"`
+}
+
+type MessageSummary struct {
+	ID          string    `json:"id"`
+	From        Address   `json:"from"`
+	To          []Address `json:"to"`
+	Subject     string    `json:"subject"`
+	Date        string    `json:"date"`
+	Size        int       `json:"size"`
+	Attachments int       `json:"attachments"`
+	Snippet     string    `json:"snippet"`
+	OTP         string    `json:"otp"`
+}
+
+func (m *Message) summary() MessageSummary {
+	return MessageSummary{
+		ID:          m.ID,
+		From:        m.From,
+		To:          m.To,
+		Subject:     m.Subject,
+		Date:        m.Date,
+		Size:        m.Size,
+		Attachments: len(m.Attachments),
+		Snippet:     m.Snippet,
+		OTP:         m.OTP,
+	}
+}
+
+var (
+	reStyle   = regexp.MustCompile(`(?is)<style[^>]*>.*?</style>`)
+	reScript  = regexp.MustCompile(`(?is)<script[^>]*>.*?</script>`)
+	reTag     = regexp.MustCompile(`<[^>]+>`)
+	reURL     = regexp.MustCompile(`(?i)https?://\S+`)
+	rePort    = regexp.MustCompile(`:\d{2,5}\b`)
+	reSpaces  = regexp.MustCompile(`\s+`)
+	reOTPKey  = regexp.MustCompile(`(?i)\b(otp|one[- ]time|verification|verify|passcode|pin|access\s*code|login\s*code|security\s*code|auth(?:entication)?\s*code|kod\s*(?:pengesahan|otp|akses|keselamatan|log\s*masuk|laluan))\b`)
+	reDirect  = regexp.MustCompile(`(?i)(?:otp|code|kod|passcode|pin)\s*(?:is|ialah|anda|:|-|\s){0,12}\b(\d{4,8})\b`)
+	reSix     = regexp.MustCompile(`\b(\d{6})\b`)
+	reSpaced  = regexp.MustCompile(`\b(\d(?:\s+\d){5})\b`)
+	reAnyCode = regexp.MustCompile(`\b(\d{4,8})\b`)
+)
+
+func extractOTP(subject, text, html string) string {
+	raw := text
+	if raw == "" {
+		raw = reTag.ReplaceAllString(reScript.ReplaceAllString(reStyle.ReplaceAllString(html, " "), " "), " ")
+	}
+	plain := strings.TrimSpace(reSpaces.ReplaceAllString(rePort.ReplaceAllString(reURL.ReplaceAllString(raw, " "), " "), " "))
+	hay := subject + "\n" + plain
+	if !reOTPKey.MatchString(hay) {
+		return ""
+	}
+	if m := reDirect.FindStringSubmatch(plain); len(m) > 1 {
+		return m[1]
+	}
+	if m := reSix.FindStringSubmatch(plain); len(m) > 1 {
+		return m[1]
+	}
+	if m := reSpaced.FindStringSubmatch(plain); len(m) > 1 {
+		return reSpaces.ReplaceAllString(m[1], "")
+	}
+	if m := reAnyCode.FindStringSubmatch(plain); len(m) > 1 {
+		return m[1]
+	}
+	return ""
+}
+
+type AppServer struct {
+	mu       sync.RWMutex
+	messages []*Message
+	max      int
+
+	sseMu   sync.Mutex
+	clients map[chan string]struct{}
+
+	smtp *smtpServer
+	http *http.Server
+}
+
+func startServers(cfg Options) (*AppServer, error) {
+	app := &AppServer{
+		max:     cfg.Max,
+		clients: make(map[chan string]struct{}),
+	}
+
+	smtpAddr := fmt.Sprintf("%s:%d", cfg.Host, cfg.SMTPPort)
+	smtpSrv, err := startSMTPServer(smtpAddr, app.addMessage)
+	if err != nil {
+		return nil, fmt.Errorf("SMTP port %d: %w", cfg.SMTPPort, err)
+	}
+	app.smtp = smtpSrv
+
+	httpAddr := fmt.Sprintf("%s:%d", cfg.Host, cfg.HTTPPort)
+	httpLn, err := net.Listen("tcp", httpAddr)
+	if err != nil {
+		_ = smtpSrv.Close()
+		return nil, fmt.Errorf("HTTP port %d: %w", cfg.HTTPPort, err)
+	}
+
+	indexHTML, err := fs.ReadFile(publicFS, "public/index.html")
+	if err != nil {
+		_ = smtpSrv.Close()
+		_ = httpLn.Close()
+		return nil, err
+	}
+
+	mimeTypes := map[string]string{
+		".js":    "application/javascript; charset=utf-8",
+		".css":   "text/css; charset=utf-8",
+		".woff2": "font/woff2",
+		".svg":   "image/svg+xml",
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		cleanPath := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+		var parts []string
+		if cleanPath != "" && cleanPath != "." {
+			parts = strings.Split(cleanPath, "/")
+		}
+
+		if len(parts) > 0 && parts[0] == "assets" {
+			assetPath := path.Join("public", cleanPath)
+			data, err := fs.ReadFile(publicFS, assetPath)
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			ct := mimeTypes[path.Ext(assetPath)]
+			if ct == "" {
+				ct = "application/octet-stream"
+			}
+			w.Header().Set("Content-Type", ct)
+			w.Header().Set("Cache-Control", "public, max-age=86400")
+			_, _ = w.Write(data)
+			return
+		}
+
+		if len(parts) == 0 || parts[0] != "api" {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write(indexHTML)
+			return
+		}
+
+		if len(parts) >= 2 && parts[1] == "events" {
+			app.handleSSE(w, r)
+			return
+		}
+
+		if len(parts) < 2 || parts[1] != "messages" {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "Not found"})
+			return
+		}
+
+		if len(parts) == 2 {
+			switch r.Method {
+			case http.MethodGet:
+				app.mu.RLock()
+				out := make([]MessageSummary, len(app.messages))
+				for i, m := range app.messages {
+					out[i] = m.summary()
+				}
+				app.mu.RUnlock()
+				writeJSON(w, http.StatusOK, out)
+			case http.MethodDelete:
+				app.mu.Lock()
+				app.messages = nil
+				app.mu.Unlock()
+				app.emit("clear", map[string]any{})
+				writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+			default:
+				writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
+			}
+			return
+		}
+
+		id := parts[2]
+		if len(parts) == 5 && parts[3] == "attachments" {
+			idx, err := strconv.Atoi(parts[4])
+			if err != nil || idx < 0 {
+				writeJSON(w, http.StatusNotFound, map[string]string{"error": "Attachment not found"})
+				return
+			}
+			app.mu.RLock()
+			m := app.findLocked(id)
+			var att *Attachment
+			if m != nil && idx < len(m.Attachments) {
+				a := m.Attachments[idx]
+				att = &a
+			}
+			app.mu.RUnlock()
+			if att == nil {
+				writeJSON(w, http.StatusNotFound, map[string]string{"error": "Attachment not found"})
+				return
+			}
+			w.Header().Set("Content-Type", att.ContentType)
+			w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename*=UTF-8''%s", url.PathEscape(att.Filename)))
+			_, _ = w.Write(att.Content)
+			return
+		}
+
+		switch r.Method {
+		case http.MethodGet:
+			app.mu.RLock()
+			m := app.findLocked(id)
+			app.mu.RUnlock()
+			if m == nil {
+				writeJSON(w, http.StatusNotFound, map[string]string{"error": "Message not found"})
+				return
+			}
+			writeJSON(w, http.StatusOK, m)
+		case http.MethodDelete:
+			app.mu.Lock()
+			deleted := app.deleteLocked(id)
+			app.mu.Unlock()
+			if !deleted {
+				writeJSON(w, http.StatusNotFound, map[string]string{"error": "Message not found"})
+				return
+			}
+			app.emit("delete", map[string]string{"id": id})
+			writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+		default:
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
+		}
+	})
+
+	app.http = &http.Server{Handler: mux}
+	go func() {
+		_ = app.http.Serve(httpLn)
+	}()
+
+	return app, nil
+}
+
+func (a *AppServer) addMessage(m *Message) {
+	a.mu.Lock()
+	a.messages = append([]*Message{m}, a.messages...)
+	if len(a.messages) > a.max {
+		a.messages = a.messages[:a.max]
+	}
+	a.mu.Unlock()
+	a.emit("new", m.summary())
+}
+
+func (a *AppServer) findLocked(id string) *Message {
+	for _, m := range a.messages {
+		if m.ID == id {
+			return m
+		}
+	}
+	return nil
+}
+
+func (a *AppServer) deleteLocked(id string) bool {
+	for i, m := range a.messages {
+		if m.ID == id {
+			a.messages = append(a.messages[:i], a.messages[i+1:]...)
+			return true
+		}
+	}
+	return false
+}
+
+func (a *AppServer) emit(event string, data any) {
+	b, err := json.Marshal(data)
+	if err != nil {
+		return
+	}
+	payload := fmt.Sprintf("event: %s\ndata: %s\n\n", event, string(b))
+	a.sseMu.Lock()
+	for ch := range a.clients {
+		select {
+		case ch <- payload:
+		default:
+		}
+	}
+	a.sseMu.Unlock()
+}
+
+func (a *AppServer) handleSSE(w http.ResponseWriter, r *http.Request) {
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "Streaming unsupported", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	_, _ = fmt.Fprint(w, ": ok\n\n")
+	flusher.Flush()
+
+	ch := make(chan string, 16)
+	a.sseMu.Lock()
+	a.clients[ch] = struct{}{}
+	a.sseMu.Unlock()
+
+	defer func() {
+		a.sseMu.Lock()
+		delete(a.clients, ch)
+		a.sseMu.Unlock()
+	}()
+
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case msg := <-ch:
+			_, _ = fmt.Fprint(w, msg)
+			flusher.Flush()
+		}
+	}
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
+}

@@ -1,0 +1,489 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strconv"
+	"strings"
+)
+
+var mailRelays = []string{"mailpit.exe", "mailhog.exe", "mailcatcher.exe"}
+
+func detectLaragonDir() string {
+	if runtime.GOOS != "windows" {
+		return ""
+	}
+	if envRoot := os.Getenv("LARAGON_ROOT"); envRoot != "" && fileExists(envRoot) {
+		return envRoot
+	}
+	for _, drive := range []string{`D:\`, `C:\`, `E:\`, `F:\`} {
+		p := filepath.Join(drive, "laragon")
+		if fileExists(p) {
+			return p
+		}
+	}
+	return ""
+}
+
+func laragonProcfilePath() string {
+	root := detectLaragonDir()
+	if root == "" {
+		return ""
+	}
+	p := filepath.Join(root, "usr", "Procfile")
+	if fileExists(p) {
+		return p
+	}
+	return ""
+}
+
+func addToUserPath(dir string) {
+	if runtime.GOOS != "windows" || dir == "" {
+		return
+	}
+	ps := fmt.Sprintf(`$d='%s'; $p=[Environment]::GetEnvironmentVariable('Path','User'); if(-not $p){$p=''}; $parts=$p -split ';' | Where-Object {$_}; if($parts -notcontains $d){ [Environment]::SetEnvironmentVariable('Path', (($parts + $d) -join ';'), 'User'); Write-Output 'ADDED' }`, strings.ReplaceAll(dir, "'", "''"))
+	out, err := exec.Command("powershell", "-NoProfile", "-Command", ps).Output()
+	if err == nil && strings.Contains(string(out), "ADDED") {
+		fmt.Printf("  Auto-install: tambah %s ke User PATH\n", dir)
+	}
+}
+
+func copyFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	tmp := dst + ".tmp"
+	out, err := os.Create(tmp)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		_ = out.Close()
+		_ = os.Remove(tmp)
+		return err
+	}
+	if err := out.Close(); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return os.Rename(tmp, dst)
+}
+
+func installToLaragon() (string, error) {
+	root := detectLaragonDir()
+	if root == "" {
+		return "", fmt.Errorf("Laragon tidak dikesan pada C:, D:, E:, atau F:")
+	}
+	targetDir := filepath.Join(root, "bin", "munumail")
+	targetExe := filepath.Join(targetDir, "munumail.exe")
+
+	exePath, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	exeReal, _ := filepath.EvalSymlinks(exePath)
+	if exeReal == "" {
+		exeReal = exePath
+	}
+
+	if !strings.EqualFold(filepath.Clean(exeReal), filepath.Clean(targetExe)) {
+		if err := os.MkdirAll(targetDir, 0755); err != nil {
+			return "", err
+		}
+		if err := copyFile(exeReal, targetExe); err != nil {
+			return "", err
+		}
+		fmt.Printf("  Auto-install: salin munumail.exe ke %s\n", targetExe)
+	}
+	addToUserPath(targetDir)
+	return targetExe, nil
+}
+
+func setLaragonProcfileEntry(enable bool) {
+	procfile := laragonProcfilePath()
+	if procfile == "" {
+		return
+	}
+	rawBytes, err := os.ReadFile(procfile)
+	if err != nil {
+		return
+	}
+	raw := string(rawBytes)
+	eol := "\n"
+	if strings.Contains(raw, "\r\n") {
+		eol = "\r\n"
+	}
+
+	reMunu := regexp.MustCompile(`(?i)^\s*munumail\s*:`)
+	var lines []string
+	for _, l := range strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
+		if !reMunu.MatchString(l) {
+			lines = append(lines, l)
+		}
+	}
+	for len(lines) > 0 && strings.TrimSpace(lines[len(lines)-1]) == "" {
+		lines = lines[:len(lines)-1]
+	}
+
+	if enable {
+		exePath := ""
+		if root := detectLaragonDir(); root != "" {
+			candidate := filepath.Join(root, "bin", "munumail", "munumail.exe")
+			if fileExists(candidate) {
+				exePath = candidate
+			}
+		}
+		if exePath == "" {
+			var err error
+			exePath, err = os.Executable()
+			if err != nil {
+				return
+			}
+		}
+		exeDir := filepath.Dir(exePath)
+		exeName := filepath.Base(exePath)
+		lines = append(lines, fmt.Sprintf("Munumail : autorun %s --no-config PWD=%s", exeName, exeDir))
+	}
+
+	next := strings.Join(lines, eol) + eol
+	if next != raw {
+		if err := os.WriteFile(procfile, []byte(next), 0644); err == nil {
+			action := "buang"
+			if enable {
+				action = "tambah"
+			}
+			fmt.Printf("  Auto-config: %s Munumail dalam Laragon Procfile (%s)\n", action, procfile)
+		}
+	}
+}
+
+func disableLaragonMailRelays() {
+	procfile := laragonProcfilePath()
+	if procfile == "" {
+		return
+	}
+	rawBytes, err := os.ReadFile(procfile)
+	if err != nil {
+		return
+	}
+	raw := string(rawBytes)
+	eol := "\n"
+	if strings.Contains(raw, "\r\n") {
+		eol = "\r\n"
+	}
+
+	reRelay := regexp.MustCompile(`(?i)^\s*(mailpit|mailhog|mailcatcher)(\.exe|\s+admin)?\s*:`)
+	changed := false
+	inLines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
+	outLines := make([]string, len(inLines))
+	for i, line := range inLines {
+		if reRelay.MatchString(line) {
+			changed = true
+			outLines[i] = "; " + strings.TrimSpace(line) + "  ; disabled by munumail"
+		} else {
+			outLines[i] = line
+		}
+	}
+	if changed {
+		_ = os.WriteFile(procfile+".munumail.bak", rawBytes, 0644)
+		_ = os.WriteFile(procfile, []byte(strings.Join(outLines, eol)), 0644)
+		fmt.Printf("  Auto-config: disable mail relay lain dalam Laragon (%s)\n", procfile)
+	}
+}
+
+func hostsFilePath() string {
+	if runtime.GOOS == "windows" {
+		sysRoot := os.Getenv("SystemRoot")
+		if sysRoot == "" {
+			sysRoot = `C:\Windows`
+		}
+		return filepath.Join(sysRoot, "System32", "drivers", "etc", "hosts")
+	}
+	return "/etc/hosts"
+}
+
+func hasHostsEntry() bool {
+	b, err := os.ReadFile(hostsFilePath())
+	if err != nil {
+		return false
+	}
+	re := regexp.MustCompile(`(?m)^\s*127\.0\.0\.1\s+.*\bmunumail\b`)
+	return re.Match(b)
+}
+
+func fileExists(p string) bool {
+	_, err := os.Stat(p)
+	return err == nil
+}
+
+func autoConfig(o Options) {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return
+	}
+	smtpHost := o.Host
+	if smtpHost == "0.0.0.0" {
+		smtpHost = "127.0.0.1"
+	}
+
+	isSelf := false
+	pkgPath := filepath.Join(cwd, "package.json")
+	if b, err := os.ReadFile(pkgPath); err == nil {
+		var pkg map[string]any
+		if json.Unmarshal(b, &pkg) == nil {
+			if name, ok := pkg["name"].(string); ok && name == "munumail" {
+				isSelf = true
+			}
+			if !isSelf {
+				scripts, ok := pkg["scripts"].(map[string]any)
+				if !ok || scripts == nil {
+					scripts = map[string]any{}
+					pkg["scripts"] = scripts
+				}
+				if _, exists := scripts["mail"]; !exists {
+					scripts["mail"] = "munumail"
+					if out, err := json.MarshalIndent(pkg, "", "  "); err == nil {
+						if os.WriteFile(pkgPath, append(out, '\n'), 0644) == nil {
+							fmt.Println(`  Auto-config: tambah skrip "mail": "munumail" dalam package.json`)
+						}
+					}
+				}
+			}
+		}
+	}
+
+	envPath := filepath.Join(cwd, ".env")
+	if b, err := os.ReadFile(envPath); err == nil {
+		raw := string(b)
+		if regexp.MustCompile(`(?m)^MAIL_(MAILER|HOST)=`).MatchString(raw) {
+			updates := [][2]string{
+				{"MAIL_MAILER", "smtp"},
+				{"MAIL_HOST", smtpHost},
+				{"MAIL_PORT", strconv.Itoa(o.SMTPPort)},
+				{"MAIL_USERNAME", "null"},
+				{"MAIL_PASSWORD", "null"},
+				{"MAIL_ENCRYPTION", "null"},
+			}
+			next := raw
+			for _, kv := range updates {
+				re := regexp.MustCompile(`(?m)^` + kv[0] + `=.*$`)
+				if re.MatchString(next) {
+					next = re.ReplaceAllString(next, kv[0]+"="+kv[1])
+				}
+			}
+			if next != raw {
+				if os.WriteFile(envPath, []byte(next), 0644) == nil {
+					fmt.Printf("  Auto-config: kemas kini tetapan SMTP dalam .env (%s:%d)\n", smtpHost, o.SMTPPort)
+				}
+			}
+		}
+	}
+
+	if !isSelf {
+		isLaravel := fileExists(filepath.Join(cwd, "artisan")) || fileExists(filepath.Join(cwd, "resources", "views"))
+		layoutPath := filepath.Join(cwd, "emails", "layout.html")
+		if isLaravel {
+			layoutPath = filepath.Join(cwd, "resources", "views", "emails", "layout.blade.php")
+		}
+		if !fileExists(layoutPath) {
+			if os.MkdirAll(filepath.Dir(layoutPath), 0755) == nil {
+				if os.WriteFile(layoutPath, []byte(renderEmailLayout(isLaravel)), 0644) == nil {
+					rel, _ := filepath.Rel(cwd, layoutPath)
+					fmt.Printf("  Auto-config: cipta layout email moden di %s\n", rel)
+				}
+			}
+		}
+
+		composerPath := filepath.Join(cwd, "composer.json")
+		if isLaravel && fileExists(composerPath) {
+			if b, err := os.ReadFile(composerPath); err == nil {
+				var composer map[string]any
+				if json.Unmarshal(b, &composer) == nil {
+					if scripts, ok := composer["scripts"].(map[string]any); ok {
+						if dev, ok := scripts["dev"].([]any); ok {
+							for i, item := range dev {
+								cmd, ok := item.(string)
+								if !ok || !strings.Contains(cmd, "concurrently") || strings.Contains(cmd, "munumail") {
+									continue
+								}
+								if strings.Contains(cmd, "--names=") {
+									reNames := regexp.MustCompile(`--names=([^\s]+)`)
+									cmd = reNames.ReplaceAllString(cmd, "--names=$1,mail")
+									cmd = strings.Replace(cmd, " --names=", ` "munumail" --names=`, 1)
+								} else {
+									cmd += ` "munumail"`
+								}
+								dev[i] = cmd
+								if out, err := json.MarshalIndent(composer, "", "    "); err == nil {
+									if os.WriteFile(composerPath, append(out, '\n'), 0644) == nil {
+										fmt.Println(`  Auto-config: tambah auto-run "munumail" dalam composer.json (composer dev)`)
+									}
+								}
+								break
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	hp := hostsFilePath()
+	if b, err := os.ReadFile(hp); err == nil {
+		hosts := string(b)
+		if !regexp.MustCompile(`(?m)^\s*127\.0\.0\.1\s+.*\bmunumail\b`).MatchString(hosts) {
+			eol := "\n"
+			if runtime.GOOS == "windows" {
+				eol = "\r\n"
+			}
+			prefix := eol
+			if strings.HasSuffix(hosts, "\n") {
+				prefix = ""
+			}
+			f, err := os.OpenFile(hp, os.O_APPEND|os.O_WRONLY, 0644)
+			if err == nil {
+				_, _ = f.WriteString(prefix + "127.0.0.1 munumail" + eol)
+				_ = f.Close()
+				fmt.Println(`  Auto-config: tambah "127.0.0.1 munumail" dalam hosts`)
+			} else if os.IsPermission(err) {
+				fmt.Println(`  Nota: jalankan sekali sebagai Administrator untuk auto-tambah "127.0.0.1 munumail" ke hosts`)
+			}
+		}
+	}
+
+	_, _ = installToLaragon()
+	disableLaragonMailRelays()
+	setLaragonProcfileEntry(true)
+}
+
+func getPortPIDs(port int) []int {
+	myPID := os.Getpid()
+	seen := map[int]struct{}{}
+	var pids []int
+	suffix := fmt.Sprintf(":%d", port)
+
+	if runtime.GOOS == "windows" {
+		out, err := exec.Command("netstat", "-ano", "-p", "tcp").Output()
+		if err != nil {
+			return nil
+		}
+		for _, line := range strings.Split(string(out), "\n") {
+			cols := strings.Fields(line)
+			if len(cols) >= 5 && cols[3] == "LISTENING" && strings.HasSuffix(cols[1], suffix) {
+				if pid, err := strconv.Atoi(cols[4]); err == nil && pid > 0 && pid != myPID {
+					if _, ok := seen[pid]; !ok {
+						seen[pid] = struct{}{}
+						pids = append(pids, pid)
+					}
+				}
+			}
+		}
+	} else {
+		out, err := exec.Command("lsof", "-ti", fmt.Sprintf("tcp:%d", port), "-sTCP:LISTEN").Output()
+		if err != nil {
+			return nil
+		}
+		for _, line := range strings.Split(string(out), "\n") {
+			if pid, err := strconv.Atoi(strings.TrimSpace(line)); err == nil && pid > 0 && pid != myPID {
+				if _, ok := seen[pid]; !ok {
+					seen[pid] = struct{}{}
+					pids = append(pids, pid)
+				}
+			}
+		}
+	}
+	return pids
+}
+
+func autoKillPorts(ports []int) int {
+	killed := 0
+	if runtime.GOOS == "windows" {
+		for _, exe := range mailRelays {
+			if exec.Command("taskkill", "/IM", exe, "/F").Run() == nil {
+				fmt.Printf("  Auto-kill: hentikan %s\n", exe)
+				killed++
+			}
+		}
+	}
+	seenPort := map[int]struct{}{}
+	for _, port := range ports {
+		if _, ok := seenPort[port]; ok {
+			continue
+		}
+		seenPort[port] = struct{}{}
+		for _, pid := range getPortPIDs(port) {
+			var err error
+			if runtime.GOOS == "windows" {
+				err = exec.Command("taskkill", "/PID", strconv.Itoa(pid), "/F").Run()
+			} else {
+				if proc, perr := os.FindProcess(pid); perr == nil {
+					err = proc.Kill()
+				}
+			}
+			if err == nil {
+				fmt.Printf("  Auto-kill: hentikan mail relay pada port %d (PID %d)\n", port, pid)
+				killed++
+			}
+		}
+	}
+	return killed
+}
+
+func openBrowser(rawURL string) {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("cmd", "/c", "start", "", rawURL)
+	case "darwin":
+		cmd = exec.Command("open", rawURL)
+	default:
+		cmd = exec.Command("xdg-open", rawURL)
+	}
+	_ = cmd.Start()
+}
+
+func handleAutostart(o Options) {
+	if runtime.GOOS != "windows" {
+		fmt.Fprintln(os.Stderr, "  --autostart hanya disokong pada Windows (Laragon).")
+		os.Exit(1)
+	}
+	vbsPath := filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "munumail-autostart.vbs")
+	_ = os.Remove(vbsPath)
+
+	if o.RemoveAutostart {
+		fmt.Println("  Auto-start Laragon telah dibuang.")
+		setLaragonProcfileEntry(false)
+		os.Exit(0)
+	}
+	if _, err := installToLaragon(); err != nil {
+		fmt.Fprintf(os.Stderr, "  Amaran auto-install: %v\n", err)
+	}
+	disableLaragonMailRelays()
+	setLaragonProcfileEntry(true)
+	fmt.Println("  Auto-start telah dipasang pada Laragon Procfile")
+	os.Exit(0)
+}
+
+func handleInstall() {
+	if runtime.GOOS != "windows" {
+		fmt.Fprintln(os.Stderr, "  --install hanya disokong pada Windows (Laragon).")
+		os.Exit(1)
+	}
+	target, err := installToLaragon()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "  Ralat pemasangan: %v\n", err)
+		os.Exit(1)
+	}
+	disableLaragonMailRelays()
+	setLaragonProcfileEntry(true)
+	fmt.Printf("  Pemasangan selesai: %s\n", target)
+	os.Exit(0)
+}

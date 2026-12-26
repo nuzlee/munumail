@@ -1,8 +1,8 @@
 # 📬 MunuMail
 
-**Local SMTP server for developers**
+**Ultra-lightweight local SMTP server for developers (Go single binary)**
 
-Capture, preview and manage emails during development, with no real mail server needed.
+Capture, preview and manage emails during development, with no real mail server or runtime dependencies needed.
 
 🌐 **English** · [Bahasa Melayu](readme-my.md)
 
@@ -10,85 +10,86 @@ Capture, preview and manage emails during development, with no real mail server 
 
 ## ✨ Features
 
-- **Modern Web UI** – responsive inbox, light/dark theme
-- **Real-Time** – live status, unread counter, SSE updates
+- **Ultra-Lightweight Go Binary** – single ~8 MB executable, ~10 MB RAM, zero external dependencies, instant startup
+- **Modern Web UI** – responsive inbox, light/dark theme, embedded assets (offline-ready)
+- **Real-Time** – live status, unread counter, SSE updates, automatic OTP code extraction
 - **Responsive Preview** – Desktop / Tablet / Mobile
 - **Quick Copy & Shortcuts** – copy subject, text, headers; `/` search, `Esc` clear
-- **Auto-Config** – sets SMTP in `.env`, auto-runs with `composer dev` (Laravel 11+)
-- **Lightweight & Offline** – in-memory, no database, bundled assets
-- **Privacy First** – no analytics or tracking
+- **Auto-Config & Auto-Install** – sets SMTP in `.env` (`127.0.0.1:2106`), auto-runs with `composer dev` (Laravel 11+), auto-detects Laragon (`D:\laragon`, `C:\laragon`, `E:\laragon`, `F:\laragon`, or `LARAGON_ROOT`) and installs to `<laragon>\bin\munumail`
+- **Privacy First** – in-memory, no database, no analytics or tracking
 
 ---
 
 ## 🚀 Getting Started
 
-**Requires:** Node.js 18+ · Windows, Linux, macOS
+**Requires:** Nothing (standalone binary) · Windows, Linux, macOS
+*(Building from source requires Go 1.22+)*
 
-### Step 1: Install
+### Step 1: Build & Auto-Install (Windows / Laragon)
 
-Run **one** command in your project folder. Everything is configured automatically.
-
-```bash
-npm install -D github:nuzlee/munumail && npx munumail
+```powershell
+go build -ldflags="-s -w" -o munumail.exe .
+.\munumail.exe --install
 ```
 
 MunuMail automatically:
 
-- Sets SMTP in `.env` to `127.0.0.1:1025`
-- Adds auto-run to `composer dev`
+- Detects your Laragon directory (`LARAGON_ROOT`, `D:\laragon`, `C:\laragon`, `E:\laragon`, `F:\laragon`)
+- Installs `munumail.exe` to `<laragon>\bin\munumail\munumail.exe`
+- Adds `<laragon>\bin\munumail` to your User `PATH`
+- Adds MunuMail to Laragon `usr\Procfile` and disables conflicting mail relays (backup: `Procfile.munumail.bak`)
+
+### Step 2: Run in any project
+
+Open a new terminal in any project folder and run:
+
+```bash
+munumail
+```
+
+MunuMail automatically:
+
+- Sets SMTP in `.env` to `127.0.0.1:2106`
+- Adds auto-run `"munumail"` to `composer dev` (Laravel 11+) and `"mail": "munumail"` to `package.json`
 - Installs a modern email layout (`resources/views/emails/layout.blade.php` for Laravel, `emails/layout.html` for other projects)
 - Adds `127.0.0.1 munumail` to hosts (Windows: run once as Administrator; Linux/macOS: `sudo`)
 
-### Step 2: Open the inbox
+### Step 3: Open the inbox
 
-🌐 http://127.0.0.1:8025 or http://munumail:8025
+🌐 http://127.0.0.1:8687 or http://munumail:8687
 
-### Step 3: Send an email
+### Step 4: Send an email
 
-Send mail from your app as usual. It appears in the inbox instantly.
+Send mail from your app as usual (`127.0.0.1:2106`). It appears in the inbox instantly.
 
-### Step 4: Use the email layout (optional)
+### Step 5: Use the email layout (optional)
 
 - **Laravel:** `@extends('emails.layout')` with `@section('heading')`, `@section('content')`, and optional `@section('cta_url')` / `@section('cta_text')`.
 - **Other projects:** edit the generated `emails/layout.html`.
 - Existing layout files are never overwritten.
 
-Skip auto-config: `npx munumail --no-config`
+Skip auto-config: `munumail --no-config`
 
 ---
 
-## 🖥️ Global Install
-
-Install once, use for every project.
-
-| Platform | One-line command |
-|---|---|
-| **Windows** (Laragon / XAMPP / DevBox Pro) | `npm install -g https://github.com/nuzlee/munumail/tarball/main && munumail --autostart` |
-| **Linux / macOS** | `npm install -g github:nuzlee/munumail && munumail` |
-
-**Windows:**
-- Starts automatically with your stack, frees ports 1025 & 8025 and opens the Web UI.
-- Laragon: MunuMail is added to `usr\Procfile` and any mail relay using ports 1025 & 8025 is commented out (backup: `Procfile.munumail.bak`). Restart Laragon afterwards.
-- Use the tarball URL; `github:` installs may leave an empty folder.
-- Remove: `munumail --remove-autostart`
-
-**Per-project setup:** global install does not modify project files automatically. Run this once inside each project (no reinstall needed) to auto-configure `.env`, `composer dev` and install the email layout:
+## 🖥️ Build from Source (Linux / macOS / Windows)
 
 ```bash
-cd path/to/your-project && munumail
+# Linux / macOS
+go build -ldflags="-s -w" -o munumail .
+./munumail
+
+# Windows
+go build -ldflags="-s -w" -o munumail.exe .
+.\munumail.exe --install
 ```
 
-> `--autostart` is Windows-only.
+**Windows (Laragon):**
+- Starts automatically with Laragon via `usr\Procfile`, frees ports `2106` & `8687`, and opens the Web UI.
+- Restart Laragon after `--install` or `--autostart`.
+- Remove autostart: `munumail --remove-autostart`
 
----
-
-## 🛠️ Troubleshooting (Windows)
-
-**EBUSY / EPERM on update:** open PowerShell, then run this single command (stops MunuMail, reinstalls, re-enables auto-run).
-
-```powershell
-Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'node.exe' -and $_.CommandLine -match 'munumail') -or ($_.Name -eq 'cmd.exe' -and $_.CommandLine -match 'Procfile\.bat.*munumail') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; npm install -g https://github.com/nuzlee/munumail/tarball/main; if ($?) { munumail --autostart }
-```
+> `--install` and `--autostart` are Windows (Laragon) only.
 
 ---
 
@@ -96,14 +97,15 @@ Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'node.exe' -and $_.C
 
 | CLI | Env Variable | Default | Description |
 |---|---|---|---|
-| `--smtp-port` | `MUNUMAIL_SMTP_PORT` | `1025` | SMTP port |
-| `--http-port` | `MUNUMAIL_HTTP_PORT` | `8025` | Web UI port |
+| `--smtp-port` | `MUNUMAIL_SMTP_PORT` | `2106` | SMTP port |
+| `--http-port` | `MUNUMAIL_HTTP_PORT` | `8687` | Web UI port |
 | `--host` | `MUNUMAIL_HOST` | `127.0.0.1` | Bind address |
 | `--max` | `MUNUMAIL_MAX` | `500` | Max stored emails |
 | `--no-config` | `MUNUMAIL_NO_CONFIG` | – | Skip auto-config |
 | `--no-kill` | – | – | Keep other mail relays |
 | `--no-open` | – | – | Don't open browser |
-| `--autostart` / `--remove-autostart` | – | – | Add / remove auto-run (Windows) |
+| `--install` | – | – | Install `munumail.exe` to `<laragon>\bin\munumail`, add to `PATH` & Laragon `Procfile` (Windows) |
+| `--autostart` / `--remove-autostart` | – | – | Add / remove Laragon auto-run (Windows) |
 
 ## 🔌 REST API
 
@@ -111,6 +113,7 @@ Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'node.exe' -and $_.C
 |---|---|---|
 | `GET` | `/api/messages` | List emails |
 | `GET` | `/api/messages/:id` | Email details |
+| `GET` | `/api/messages/:id/attachments/:index` | Download attachment |
 | `DELETE` | `/api/messages` | Delete all |
 | `DELETE` | `/api/messages/:id` | Delete one |
 | `GET` | `/api/events` | Real-time SSE |
@@ -123,7 +126,7 @@ Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'node.exe' -and $_.C
 
 ---
 
-Works with Laravel, PHP, Node.js, Laragon, XAMPP, DevBox Pro and any SMTP-capable app.
+Works with Laravel, PHP, Node.js, Go, Laragon, XAMPP, DevBox Pro and any SMTP-capable app.
 
 **Developer:** nuzlee.dev · **GitHub:** https://github.com/nuzlee/munumail
 

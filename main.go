@@ -1,0 +1,164 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"os/signal"
+	"strconv"
+	"syscall"
+	"time"
+)
+
+type Options struct {
+	SMTPPort         int
+	HTTPPort         int
+	Host             string
+	Max              int
+	AutoConfig       bool
+	AutoKill         bool
+	AutoOpen         bool
+	Install          bool
+	InstallAutostart bool
+	RemoveAutostart  bool
+}
+
+func envInt(key string, fallback int) int {
+	if v := os.Getenv(key); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			return n
+		}
+	}
+	return fallback
+}
+
+func envStr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func parseArgs() Options {
+	o := Options{
+		SMTPPort:   envInt("MUNUMAIL_SMTP_PORT", 2106),
+		HTTPPort:   envInt("MUNUMAIL_HTTP_PORT", 8687),
+		Host:       envStr("MUNUMAIL_HOST", "127.0.0.1"),
+		Max:        envInt("MUNUMAIL_MAX", 500),
+		AutoConfig: os.Getenv("MUNUMAIL_NO_CONFIG") == "",
+		AutoKill:   true,
+		AutoOpen:   os.Getenv("CI") == "",
+	}
+
+	args := os.Args[1:]
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--smtp-port":
+			if i+1 < len(args) {
+				i++
+				if n, err := strconv.Atoi(args[i]); err == nil {
+					o.SMTPPort = n
+				}
+			}
+		case "--http-port":
+			if i+1 < len(args) {
+				i++
+				if n, err := strconv.Atoi(args[i]); err == nil {
+					o.HTTPPort = n
+				}
+			}
+		case "--host":
+			if i+1 < len(args) {
+				i++
+				o.Host = args[i]
+			}
+		case "--max":
+			if i+1 < len(args) {
+				i++
+				if n, err := strconv.Atoi(args[i]); err == nil {
+					o.Max = n
+				}
+			}
+		case "--no-config":
+			o.AutoConfig = false
+		case "--no-kill":
+			o.AutoKill = false
+		case "--no-open":
+			o.AutoOpen = false
+		case "--install":
+			o.Install = true
+		case "--autostart":
+			o.InstallAutostart = true
+		case "--remove-autostart":
+			o.RemoveAutostart = true
+		case "-h", "--help":
+			fmt.Println(`munumail [pilihan]
+  --smtp-port <n>     Port SMTP (lalai 2106)
+  --http-port <n>     Port UI web (lalai 8687)
+  --host <alamat>     Alamat bind (lalai 127.0.0.1; guna 0.0.0.0 untuk Docker/LAN)
+  --max <n>           Bilangan maksimum email disimpan (lalai 500)
+  --no-config         Langkau auto-config package.json dan .env projek
+  --no-kill           Langkau auto-kill mail relay pada port yang bertembung
+  --no-open           Jangan buka pelayar secara automatik
+  --install           Pasang munumail.exe ke <laragon>\bin\munumail & tambah ke PATH
+  --autostart         Pasang auto-run bila Laragon dibuka (Windows)
+  --remove-autostart  Buang auto-run Laragon (Windows)`)
+			os.Exit(0)
+		}
+	}
+	return o
+}
+
+func main() {
+	o := parseArgs()
+
+	if o.Install {
+		handleInstall()
+	}
+
+	if o.InstallAutostart || o.RemoveAutostart {
+		handleAutostart(o)
+	}
+
+	if o.AutoConfig {
+		autoConfig(o)
+	}
+
+	if o.AutoKill {
+		if killed := autoKillPorts([]int{o.SMTPPort, o.HTTPPort}); killed > 0 {
+			time.Sleep(300 * time.Millisecond)
+		}
+	}
+
+	app, err := startServers(o)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Ralat memulakan munumail: %v\n", err)
+		os.Exit(1)
+	}
+
+	hostDisplay := o.Host
+	if hostDisplay == "0.0.0.0" {
+		hostDisplay = "localhost"
+	}
+	hasHosts := hasHostsEntry()
+	uiURL := fmt.Sprintf("http://%s:%d", hostDisplay, o.HTTPPort)
+	if hasHosts {
+		uiURL = fmt.Sprintf("http://munumail:%d", o.HTTPPort)
+	}
+
+	fmt.Printf("\n  munumail sedia\n  SMTP  %s:%d\n  UI    http://%s:%d", o.Host, o.SMTPPort, hostDisplay, o.HTTPPort)
+	if hasHosts {
+		fmt.Printf("\n        http://munumail:%d", o.HTTPPort)
+	}
+	fmt.Print("\n\n")
+
+	if o.AutoOpen {
+		openBrowser(uiURL)
+	}
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+	<-sigCh
+
+	_ = app.smtp.Close()
+	_ = app.http.Close()
+}
