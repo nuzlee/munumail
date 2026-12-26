@@ -7,6 +7,16 @@ const crypto = require('crypto');
 
 const addr = (a) => (a ? a.value.map((x) => ({ name: x.name || '', address: x.address || '' })) : []);
 
+function extractOtp(subject, text, html) {
+  const plain = (text || String(html || '').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const hay = `${subject || ''}\n${plain}`;
+  if (!/\b(otp|one[- ]time|verification|verify|passcode|pin|access\s*code|login\s*code|security\s*code|auth(?:entication)?\s*code|kod\s*(?:pengesahan|otp|akses|keselamatan|log\s*masuk))\b/i.test(hay)) return '';
+  const direct = plain.match(/(?:otp|code|kod|passcode|pin)\s*(?:is|ialah|anda|:|-|\s){0,12}\b(\d{4,8})\b/i);
+  if (direct) return direct[1];
+  const any = plain.match(/\b(\d{4,8})\b/);
+  return any ? any[1] : '';
+}
+
 function start({ smtpPort = 1025, httpPort = 8025, host = '127.0.0.1', max = 500 } = {}) {
   const messages = [];
   const clients = new Set();
@@ -17,7 +27,7 @@ function start({ smtpPort = 1025, httpPort = 8025, host = '127.0.0.1', max = 500
   const emit = (ev, data) => clients.forEach((c) => c.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`));
   const summary = (m) => ({
     id: m.id, from: m.from, to: m.to, subject: m.subject, date: m.date, size: m.size,
-    attachments: m.attachments.length, snippet: m.snippet,
+    attachments: m.attachments.length, snippet: m.snippet, otp: m.otp || '',
   });
 
   const smtp = new SMTPServer({
@@ -42,6 +52,7 @@ function start({ smtpPort = 1025, httpPort = 8025, host = '127.0.0.1', max = 500
             date: (p.date || new Date()).toISOString(),
             size: raw.length,
             html: p.html || '', text,
+            otp: extractOtp(p.subject, text, p.html),
             snippet: text.replace(/\s+/g, ' ').trim().slice(0, 120),
             headers: (p.headerLines || []).map((h) => h.line),
             attachments: (p.attachments || []).map((a) => ({

@@ -360,6 +360,25 @@ input[type=search]::placeholder{color:var(--muted-soft)}
   padding:1px 6px;
   border-radius:999px;
 }
+.otp-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  margin-top:5px;
+  padding:3px 9px;
+  border-radius:999px;
+  background:var(--accent-soft);
+  border:1px solid rgba(79,70,229,.25);
+  color:var(--accent);
+  font-size:11.5px;
+  font-weight:500;
+  cursor:pointer;
+  width:fit-content;
+  max-width:100%;
+  transition:background .15s,border-color .15s;
+}
+.otp-chip:hover{background:var(--sel);border-color:var(--accent)}
+.otp-chip b{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;letter-spacing:.04em}
 
 /* Empty State */
 .empty{
@@ -709,6 +728,7 @@ function renderList(){
       <div class="f">${esc(person(m.from))}</div>
       <div class="s">${esc(m.subject||'(no subject)')}</div>
       <div class="p">${esc(m.snippet||'No preview text')}</div>
+      ${m.otp?`<span class="otp-chip" data-otp="${esc(m.otp)}" title="Click to copy OTP code"><animate-icons name="key-round" size="11"></animate-icons>OTP code: <b>${esc(m.otp)}</b></span>`:''}
     </div>
     <div class="d">
       <span>${when(m.date)}</span>
@@ -792,7 +812,11 @@ async function pick(id){
     renderList();renderDetail();
   }catch{}
 }
-$('#list').onclick=e=>{const i=e.target.closest('.item');if(i)pick(i.dataset.id)};
+$('#list').onclick=e=>{
+  const chip=e.target.closest('.otp-chip');
+  if(chip){e.stopPropagation();copyText(chip.dataset.otp,'OTP code');return}
+  const i=e.target.closest('.item');if(i)pick(i.dataset.id);
+};
 $('#list').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const i=e.target.closest('.item');if(i){e.preventDefault();pick(i.dataset.id)}}};
 $('#detailPane').onclick=async e=>{
   const t=e.target.closest('[data-tab]'),w=e.target.closest('[data-w]');
