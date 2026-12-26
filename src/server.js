@@ -13,7 +13,7 @@ function start({ smtpPort = 1025, httpPort = 8025, host = '127.0.0.1', max = 500
   const publicDir = path.join(__dirname, '../public');
   const assetsDir = path.join(publicDir, 'assets');
   const page = fs.readFileSync(path.join(publicDir, 'index.html'));
-  const mime = { '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
+  const mime = { '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
   const emit = (ev, data) => clients.forEach((c) => c.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`));
   const summary = (m) => ({
     id: m.id, from: m.from, to: m.to, subject: m.subject, date: m.date, size: m.size,
