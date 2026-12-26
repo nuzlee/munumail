@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execSync, spawn } = require('child_process');
 const { start } = require('../src/server');
 const { renderEmailLayout } = require('../src/email-layout');
 const env = process.env;
@@ -12,6 +12,7 @@ const o = {
   max: +env.MUNUMAIL_MAX || 500,
   autoConfig: true,
   autoKill: true,
+  autoOpen: !env.CI,
 };
 const a = process.argv.slice(2);
 for (let i = 0; i < a.length; i++) {
@@ -21,6 +22,7 @@ for (let i = 0; i < a.length; i++) {
   else if (a[i] === '--max') o.max = +a[++i];
   else if (a[i] === '--no-config') o.autoConfig = false;
   else if (a[i] === '--no-kill') o.autoKill = false;
+  else if (a[i] === '--no-open') o.autoOpen = false;
   else if (a[i] === '-h' || a[i] === '--help') {
     console.log(`munumail [pilihan]
   --smtp-port <n>   Port SMTP (lalai 1025)
@@ -28,7 +30,8 @@ for (let i = 0; i < a.length; i++) {
   --host <alamat>   Alamat bind (lalai 127.0.0.1; guna 0.0.0.0 untuk Docker/LAN)
   --max <n>         Bilangan maksimum email disimpan (lalai 500)
   --no-config       Langkau auto-config package.json dan .env projek
-  --no-kill         Langkau auto-kill mail relay pada port yang bertembung`);
+  --no-kill         Langkau auto-kill mail relay pada port yang bertembung
+  --no-open         Jangan buka pelayar secara automatik`);
     process.exit(0);
   }
 }
@@ -189,6 +192,14 @@ function autoKillPorts(ports) {
   return killed;
 }
 
+function openBrowser(url) {
+  try {
+    const cmd = process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+    const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
+    spawn(cmd, args, { detached: true, stdio: 'ignore' }).unref();
+  } catch {}
+}
+
 if (o.autoConfig) autoConfig();
 const killed = o.autoKill ? autoKillPorts([o.smtpPort, o.httpPort]) : 0;
 
@@ -203,7 +214,9 @@ const killed = o.autoKill ? autoKillPorts([o.smtpPort, o.httpPort]) : 0;
         : '/etc/hosts';
       hasHostsEntry = fs.existsSync(hostsPath) && /^\s*127\.0\.0\.1\s+.*\bmunumail\b/m.test(fs.readFileSync(hostsPath, 'utf8'));
     } catch {}
+    const uiUrl = hasHostsEntry ? `http://munumail:${o.httpPort}` : `http://${hostDisplay}:${o.httpPort}`;
     console.log(`\n  munumail sedia\n  SMTP  ${o.host}:${o.smtpPort}\n  UI    http://${hostDisplay}:${o.httpPort}${hasHostsEntry ? `\n        http://munumail:${o.httpPort}` : ''}\n`);
+    if (o.autoOpen) openBrowser(uiUrl);
   }).catch((e) => {
   if (e.code === 'EADDRINUSE') console.error(`Port ${e.port} sedang digunakan (Mailpit masih hidup?). Matikannya atau guna --smtp-port / --http-port.`);
   else console.error(e);
