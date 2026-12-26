@@ -64,10 +64,10 @@ npm install -g https://github.com/nuzlee/munumail/tarball/main && munumail --aut
 
 > **Windows note · Nota Windows:** `npm install -g github:nuzlee/munumail` can leave an empty junction folder on Windows, so use the tarball URL above. · `npm install -g github:nuzlee/munumail` boleh meninggalkan folder kosong (*junction*) pada Windows, jadi guna URL tarball di atas.
 
-`munumail --autostart` registers the background watcher once (it is also attempted automatically by `postinstall`) and disables Mailpit. · `munumail --autostart` mendaftarkan pemantau latar belakang sekali sahaja (ia turut dicuba secara automatik oleh `postinstall`) dan mematikan Mailpit.
+`munumail --autostart` registers the background watcher once (it is also attempted automatically by `postinstall`) and disables conflicting mail relays using ports `1025` & `8025`. · `munumail --autostart` mendaftarkan pemantau latar belakang sekali sahaja (ia turut dicuba secara automatik oleh `postinstall`) dan mematikan mana-mana mail relay yang menggunakan port `1025` & `8025`.
 
-While Laragon, XAMPP or DevBox Pro is running, MunuMail keeps Mailpit stopped, starts automatically and opens `http://munumail:8025` in your browser.
-Semasa Laragon, XAMPP atau DevBox Pro berjalan, MunuMail memastikan Mailpit dimatikan, bermula secara automatik dan membuka `http://munumail:8025` dalam pelayar.
+While Laragon, XAMPP or DevBox Pro is running, MunuMail stops any mail relay using ports `1025` & `8025`, starts automatically and opens `http://munumail:8025` in your browser.
+Semasa Laragon, XAMPP atau DevBox Pro berjalan, MunuMail memastikan mana-mana mail relay yang menggunakan port `1025` & `8025` dimatikan, bermula secara automatik dan membuka `http://munumail:8025` dalam pelayar.
 
 On Laragon, `munumail --autostart` also adds a `Munumail : autorun ...` line to `laragon\usr\Procfile` (the same mechanism Laragon uses for Mailpit) and comments out the Mailpit lines (backup: `Procfile.munumail.bak`). · Pada Laragon, `munumail --autostart` turut menambah baris `Munumail : autorun ...` dalam `laragon\usr\Procfile` (mekanisme sama seperti Mailpit) dan mengomen baris Mailpit (sandaran: `Procfile.munumail.bak`).
 
