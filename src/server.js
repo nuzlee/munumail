@@ -38,14 +38,14 @@ function start({ smtpPort = 1025, httpPort = 8025, host = '127.0.0.1', max = 500
             from: addr(p.from)[0] || { name: '', address: session.envelope.mailFrom.address || '' },
             to: addr(p.to), cc: addr(p.cc),
             rcpt: session.envelope.rcptTo.map((r) => r.address),
-            subject: p.subject || '(tiada subjek)',
+            subject: p.subject || '(no subject)',
             date: (p.date || new Date()).toISOString(),
             size: raw.length,
             html: p.html || '', text,
             snippet: text.replace(/\s+/g, ' ').trim().slice(0, 120),
             headers: (p.headerLines || []).map((h) => h.line),
             attachments: (p.attachments || []).map((a) => ({
-              filename: a.filename || 'lampiran', contentType: a.contentType, size: a.size, content: a.content,
+              filename: a.filename || 'attachment', contentType: a.contentType, size: a.size, content: a.content,
             })),
           };
           messages.unshift(m);
@@ -86,18 +86,18 @@ function start({ smtpPort = 1025, httpPort = 8025, host = '127.0.0.1', max = 500
       clients.add(res);
       return req.on('close', () => clients.delete(res));
     }
-    if (parts[1] !== 'messages') return json(res, { error: 'tidak dijumpai' }, 404);
+    if (parts[1] !== 'messages') return json(res, { error: 'Not found' }, 404);
     const id = parts[2];
     const m = id && messages.find((x) => x.id === id);
     if (req.method === 'GET' && !id) return json(res, messages.map(summary));
     if (req.method === 'DELETE' && !id) { messages.length = 0; emit('clear', {}); return json(res, { ok: true }); }
-    if (!m) return json(res, { error: 'email tidak dijumpai' }, 404);
+    if (!m) return json(res, { error: 'Message not found' }, 404);
     if (req.method === 'DELETE') {
       messages.splice(messages.indexOf(m), 1); emit('delete', { id }); return json(res, { ok: true });
     }
     if (parts[3] === 'attachments') {
       const a = m.attachments[+parts[4]];
-      if (!a) return json(res, { error: 'lampiran tidak dijumpai' }, 404);
+      if (!a) return json(res, { error: 'Attachment not found' }, 404);
       res.writeHead(200, {
         'Content-Type': a.contentType,
         'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(a.filename)}`,

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ms">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -68,11 +68,11 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;font:13px/1.6 ui-monospa
 <body>
 <section class="pane" id="listPane">
   <div class="top">
-    <div class="brand"><span class="live" id="live" title="Sambungan masa nyata"></span><animate-icons name="mail" size="20" color="var(--accent)"></animate-icons>munumail<small id="count"></small></div>
-    <div class="search-wrap"><animate-icons name="search" size="16"></animate-icons><input type="search" id="q" placeholder="Cari pengirim, penerima atau subjek" aria-label="Cari email"></div>
+    <div class="brand"><span class="live" id="live" title="Real-time connection"></span><animate-icons name="mail" size="20" color="var(--accent)"></animate-icons>munumail<small id="count"></small></div>
+    <div class="search-wrap"><animate-icons name="search" size="16"></animate-icons><input type="search" id="q" placeholder="Search sender, recipient, or subject" aria-label="Search messages"></div>
     <div class="row">
-      <button id="theme"><animate-icons id="themeIcon" name="moon" size="15"></animate-icons>Tukar tema</button>
-      <button id="clear" class="danger" style="margin-left:auto"><animate-icons name="trash-2" size="15"></animate-icons>Padam semua</button>
+      <button id="theme"><animate-icons id="themeIcon" name="moon" size="15"></animate-icons>Theme</button>
+      <button id="clear" class="danger" style="margin-left:auto"><animate-icons name="trash-2" size="15"></animate-icons>Clear all</button>
     </div>
   </div>
   <div class="list" id="list"></div>
@@ -84,7 +84,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let msgs=[],sel=null,cur=null,q='',tab='html',width='100%';
 let seen=new Set();try{seen=new Set(JSON.parse(localStorage.getItem('mm-seen')||'[]'))}catch{}
 const saveSeen=()=>{try{localStorage.setItem('mm-seen',JSON.stringify([...seen].slice(-1000)))}catch{}};
-const person=p=>p?(p.name||p.address):'(tidak diketahui)';
+const person=p=>p?(p.name||p.address):'(unknown)';
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
 const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const when=d=>{const t=new Date(d),n=new Date();return t.toDateString()===n.toDateString()?t.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true}):t.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
@@ -93,8 +93,8 @@ const addrs=l=>(l||[]).map(person).join(', ')||'-';
 function renderList(){
   const k=q.toLowerCase();
   const v=msgs.filter(m=>!k||[m.subject,m.from.name,m.from.address,...m.to.map(t=>t.address)].join(' ').toLowerCase().includes(k));
-  $('#count').textContent=msgs.length+' email';
-  if(!v.length){$('#list').innerHTML=`<div class="empty"><animate-icons name="${msgs.length?'search':'inbox'}" size="32"></animate-icons><div>${msgs.length?'Tiada email sepadan dengan carian.':'Peti mel kosong. Hantar email ke <code>127.0.0.1:1025</code> dan ia akan muncul di sini.'}</div></div>`;return}
+  $('#count').textContent=msgs.length+(msgs.length===1?' message':' messages');
+  if(!v.length){$('#list').innerHTML=`<div class="empty"><animate-icons name="${msgs.length?'search':'inbox'}" size="32"></animate-icons><div>${msgs.length?'No messages match your search.':'Your inbox is empty. Incoming messages will appear here automatically.'}</div></div>`;return}
   $('#list').innerHTML=v.map(m=>`<div class="item ${m.id===sel?'sel':''} ${seen.has(m.id)?'':'unread'}" data-id="${m.id}" tabindex="0">
     <div class="av" style="background:hsl(${hue(m.from.address)} 50% 42%)">${esc(person(m.from)[0].toUpperCase())}</div>
     <div class="t"><div class="f">${esc(person(m.from))}</div><div class="s">${esc(m.subject)}</div><div class="p">${esc(m.snippet)}</div></div>
@@ -102,21 +102,21 @@ function renderList(){
 }
 function renderDetail(){
   const p=$('#detailPane');
-  if(!cur){p.innerHTML='<div class="empty"><animate-icons name="mail-open" size="32"></animate-icons><div>Pilih email di sebelah kiri untuk melihat kandungannya.</div></div>';return}
+  if(!cur){p.innerHTML='<div class="empty"><animate-icons name="mail-open" size="32"></animate-icons><div>Select a message from the list to inspect its contents.</div></div>';return}
   const m=cur;
-  const tabs=[['html','HTML','code'],['text','Teks','file-text'],['headers','Header','list']];
-  if(m.attachments.length)tabs.push(['att','Lampiran ('+m.attachments.length+')','paperclip']);
-  p.innerHTML=`<div class="head"><div class="row"><button id="back" style="display:none"><animate-icons name="arrow-left" size="15"></animate-icons>Kembali</button><button id="del" class="danger" style="margin-left:auto"><animate-icons name="trash-2" size="15"></animate-icons>Padam</button></div>
+  const tabs=[['html','HTML','code'],['text','Plain Text','file-text'],['headers','Headers','list']];
+  if(m.attachments.length)tabs.push(['att','Attachments ('+m.attachments.length+')','paperclip']);
+  p.innerHTML=`<div class="head"><div class="row"><button id="back" style="display:none"><animate-icons name="arrow-left" size="15"></animate-icons>Back</button><button id="del" class="danger" style="margin-left:auto"><animate-icons name="trash-2" size="15"></animate-icons>Delete</button></div>
     <h2>${esc(m.subject)}</h2>
     <div class="meta"><span>From</span><b>${esc(person(m.from))} &lt;${esc(m.from.address)}&gt;</b><span>To</span><b>${esc(addrs(m.to))}</b>${m.cc.length?`<span>Cc</span><b>${esc(addrs(m.cc))}</b>`:''}<span>Date</span><b>${new Date(m.date).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).replace(/\b(am|pm)\b/i,s=>s.toUpperCase())} (${kb(m.size)})</b></div></div>
     <div class="tabs">${tabs.map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-tab="${t[0]}"><animate-icons name="${t[2]}" size="15"></animate-icons>${t[1]}</button>`).join('')}
-      ${tab==='html'?`<div class="sizes">${[['100%','Desktop','monitor'],['768px','Tablet','tablet'],['375px','Telefon','smartphone']].map(s=>`<button data-w="${s[0]}" class="${width===s[0]?'on':''}"><animate-icons name="${s[2]}" size="14"></animate-icons>${s[1]}</button>`).join('')}</div>`:''}</div>
+      ${tab==='html'?`<div class="sizes">${[['100%','Desktop','monitor'],['768px','Tablet','tablet'],['375px','Mobile','smartphone']].map(s=>`<button data-w="${s[0]}" class="${width===s[0]?'on':''}"><animate-icons name="${s[2]}" size="14"></animate-icons>${s[1]}</button>`).join('')}</div>`:''}</div>
     <div class="body" id="view"></div>`;
   const v=$('#view');
   if(tab==='html'){
     if(m.html){const f=document.createElement('iframe');f.sandbox='allow-scripts allow-popups allow-popups-to-escape-sandbox';f.style.maxWidth=width;f.srcdoc='<base target="_blank"><style>body{font-family:Poppins,sans-serif}</style>'+m.html;v.appendChild(f)}
-    else v.innerHTML='<pre>'+esc(m.text||'Email ini tiada kandungan HTML.')+'</pre>';
-  }else if(tab==='text')v.innerHTML='<pre>'+esc(m.text||'Email ini tiada kandungan teks.')+'</pre>';
+    else v.innerHTML='<pre>'+esc(m.text||'This message has no HTML content.')+'</pre>';
+  }else if(tab==='text')v.innerHTML='<pre>'+esc(m.text||'This message has no plain text content.')+'</pre>';
   else if(tab==='headers')v.innerHTML='<pre>'+esc(m.headers.join('\n'))+'</pre>';
   else v.innerHTML=m.attachments.map((a,i)=>`<a class="att" href="/api/messages/${m.id}/attachments/${i}"><animate-icons name="paperclip" size="16"></animate-icons>${esc(a.filename)}<span>${esc(a.contentType)} · ${kb(a.size)}</span><animate-icons name="download" size="16"></animate-icons></a>`).join('');
   if(innerWidth<=820)$('#back').style.display='';
@@ -140,7 +140,7 @@ $('#detailPane').onclick=async e=>{
   else if(e.target.closest('#back')){document.body.classList.remove('open')}
 };
 $('#q').oninput=e=>{q=e.target.value;renderList()};
-$('#clear').onclick=async()=>{if(msgs.length&&confirm('Padam semua email?'))await fetch('/api/messages',{method:'DELETE'})};
+$('#clear').onclick=async()=>{if(msgs.length&&confirm('Delete all messages?'))await fetch('/api/messages',{method:'DELETE'})};
 const syncThemeIcon=()=>{const dark=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()==='#0E111F';$('#themeIcon').setAttribute('name',dark?'sun':'moon')};
 $('#theme').onclick=()=>{const d=document.documentElement,dark=getComputedStyle(d).getPropertyValue('--bg').trim()==='#0E111F';d.dataset.theme=dark?'light':'dark';syncThemeIcon()};
 syncThemeIcon();
