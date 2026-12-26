@@ -17,6 +17,7 @@ const o = {
   watch: false,
   installAutostart: false,
   removeAutostart: false,
+  postinstall: false,
 };
 const a = process.argv.slice(2);
 for (let i = 0; i < a.length; i++) {
@@ -30,6 +31,7 @@ for (let i = 0; i < a.length; i++) {
   else if (a[i] === '--watch') o.watch = true;
   else if (a[i] === '--autostart') o.installAutostart = true;
   else if (a[i] === '--remove-autostart') o.removeAutostart = true;
+  else if (a[i] === '--postinstall') o.postinstall = true;
   else if (a[i] === '-h' || a[i] === '--help') {
     console.log(`munumail [pilihan]
   --smtp-port <n>     Port SMTP (lalai 1025)
@@ -250,6 +252,15 @@ function handleAutostart() {
   spawn(process.execPath, [__filename, '--watch'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   console.log(`  Auto-start dipasang: ${vbsPath}`);
   console.log('  Setiap kali Laragon atau XAMPP dibuka, munumail akan auto-run dan buka pelayar secara automatik.');
+  process.exit(0);
+}
+
+if (o.postinstall) {
+  try {
+    if (process.platform === 'win32' && env.npm_config_global === 'true' && !env.CI) {
+      handleAutostart();
+    }
+  } catch {}
   process.exit(0);
 }
 

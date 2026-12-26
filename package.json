@@ -4,6 +4,7 @@
   "description": "Peti mel tempatan untuk pembangunan: tangkap email SMTP dan lihat dalam UI web moden.",
   "license": "MIT",
   "bin": { "munumail": "bin/munumail.js" },
+  "scripts": { "postinstall": "node bin/munumail.js --postinstall" },
   "main": "src/server.js",
   "files": ["bin", "src", "public", "README.md"],
   "engines": { "node": ">=18" },

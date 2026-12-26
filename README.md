@@ -61,11 +61,10 @@ npx munumail --no-config
 
 ```bash
 npm install -g github:nuzlee/munumail
-munumail --autostart
 ```
 
-Whenever you open **Laragon** or **XAMPP**, MunuMail will automatically start (no need to click *Start All* or run `npx munumail`) and open `http://munumail:8025` in your browser.
-Setiap kali anda buka **Laragon** atau **XAMPP**, MunuMail akan berjalan secara automatik (tanpa perlu tekan *Start All* atau `npx munumail`) dan terus membuka `http://munumail:8025` dalam pelayar.
+One command is all you need — `postinstall` automatically enables Laragon/XAMPP auto-start and disables Mailpit. Whenever you open **Laragon** or **XAMPP**, MunuMail starts automatically and opens `http://munumail:8025` in your browser.
+Satu arahan sahaja — `postinstall` akan mengaktifkan auto-start Laragon/XAMPP dan mematikan Mailpit secara automatik. Setiap kali anda buka **Laragon** atau **XAMPP**, MunuMail terus berjalan dan membuka `http://munumail:8025` dalam pelayar.
 
 To remove · Untuk buang: `munumail --remove-autostart`.
 
