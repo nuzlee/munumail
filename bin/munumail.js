@@ -277,7 +277,7 @@ function handleAutostart() {
   }
   disableLaragonMailRelays();
   setLaragonProcfileEntry(true);
-  console.log('  Auto-start dipasang melalui Laragon Procfile sahaja.');
+  console.log('  Auto-start telah dipasang pada Laragon Procfile');
   process.exit(0);
 }
 
