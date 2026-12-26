@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 const fs = require('fs');
 const path = require('path');
+const { execSync } = require('child_process');
 const { start } = require('../src/server');
 const { renderEmailLayout } = require('../src/email-layout');
 const env = process.env;
@@ -10,6 +11,7 @@ const o = {
   host: env.MUNUMAIL_HOST || '127.0.0.1',
   max: +env.MUNUMAIL_MAX || 500,
   autoConfig: true,
+  autoKill: true,
 };
 const a = process.argv.slice(2);
 for (let i = 0; i < a.length; i++) {
@@ -18,13 +20,15 @@ for (let i = 0; i < a.length; i++) {
   else if (a[i] === '--host') o.host = a[++i];
   else if (a[i] === '--max') o.max = +a[++i];
   else if (a[i] === '--no-config') o.autoConfig = false;
+  else if (a[i] === '--no-kill') o.autoKill = false;
   else if (a[i] === '-h' || a[i] === '--help') {
     console.log(`munumail [pilihan]
   --smtp-port <n>   Port SMTP (lalai 1025)
   --http-port <n>   Port UI web (lalai 8025)
   --host <alamat>   Alamat bind (lalai 127.0.0.1; guna 0.0.0.0 untuk Docker/LAN)
   --max <n>         Bilangan maksimum email disimpan (lalai 500)
-  --no-config       Langkau auto-config package.json dan .env projek`);
+  --no-config       Langkau auto-config package.json dan .env projek
+  --no-kill         Langkau auto-kill mail relay pada port yang bertembung`);
     process.exit(0);
   }
 }
@@ -107,9 +111,53 @@ function autoConfig() {
   } catch {}
 }
 
-if (o.autoConfig) autoConfig();
+function getPortPids(port) {
+  const pids = new Set();
+  try {
+    if (process.platform === 'win32') {
+      const out = execSync('netstat -ano -p tcp', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      for (const line of out.split(/\r?\n/)) {
+        const cols = line.trim().split(/\s+/);
+        if (cols.length >= 5 && cols[3] === 'LISTENING' && cols[1].endsWith(`:${port}`)) {
+          const pid = +cols[4];
+          if (pid && pid !== process.pid) pids.add(pid);
+        }
+      }
+    } else {
+      const out = execSync(`lsof -ti tcp:${port} -sTCP:LISTEN`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      for (const line of out.split(/\r?\n/)) {
+        const pid = +line.trim();
+        if (pid && pid !== process.pid) pids.add(pid);
+      }
+    }
+  } catch {}
+  return [...pids];
+}
 
-start(o).then(() => {
+function autoKillPorts(ports) {
+  let killed = 0;
+  for (const port of [...new Set(ports)]) {
+    for (const pid of getPortPids(port)) {
+      try {
+        if (process.platform === 'win32') {
+          execSync(`taskkill /PID ${pid} /F`, { stdio: 'ignore' });
+        } else {
+          process.kill(pid, 'SIGKILL');
+        }
+        console.log(`  Auto-kill: hentikan mail relay pada port ${port} (PID ${pid})`);
+        killed++;
+      } catch {}
+    }
+  }
+  return killed;
+}
+
+if (o.autoConfig) autoConfig();
+const killed = o.autoKill ? autoKillPorts([o.smtpPort, o.httpPort]) : 0;
+
+(killed ? new Promise((r) => setTimeout(r, 300)) : Promise.resolve())
+  .then(() => start(o))
+  .then(() => {
   console.log(`\n  munumail sedia\n  SMTP  ${o.host}:${o.smtpPort}\n  UI    http://${o.host === '0.0.0.0' ? 'localhost' : o.host}:${o.httpPort}\n`);
 }).catch((e) => {
   if (e.code === 'EADDRINUSE') console.error(`Port ${e.port} sedang digunakan (Mailpit masih hidup?). Matikannya atau guna --smtp-port / --http-port.`);

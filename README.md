@@ -71,6 +71,7 @@ pm2 start munumail --name munumail && pm2 save
 | `--host` | `MUNUMAIL_HOST` | `127.0.0.1` | Bind address · Alamat ikatan |
 | `--max` | `MUNUMAIL_MAX` | `500` | Max stored emails · Had e-mel disimpan |
 | `--no-config` | – | – | Skip auto-config · Langkau auto-config |
+| `--no-kill` | – | – | Skip auto-kill mail relay · Langkau auto-kill mail relay |
 
 ---
 
