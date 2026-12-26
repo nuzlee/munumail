@@ -56,6 +56,7 @@ function laragonProcfilePath() {
 }
 
 function setLaragonProcfileEntry(enable) {
+  if (enable && /[\\/](_npx|_cacache)[\\/]/i.test(__filename)) return;
   const procfile = laragonProcfilePath();
   if (!procfile) return;
   try {
@@ -197,6 +198,7 @@ function autoConfig() {
     }
   } catch {}
   disableLaragonMailpit();
+  setLaragonProcfileEntry(true);
 }
 
 function getPortPids(port) {
