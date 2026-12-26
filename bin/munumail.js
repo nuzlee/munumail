@@ -45,6 +45,27 @@ for (let i = 0; i < a.length; i++) {
   }
 }
 
+function disableLaragonMailpit() {
+  if (process.platform !== 'win32') return;
+  for (const drive of ['C:', 'D:', 'E:']) {
+    const iniPath = path.join(drive, 'laragon', 'usr', 'laragon.ini');
+    if (fs.existsSync(iniPath)) {
+      try {
+        const raw = fs.readFileSync(iniPath, 'utf8');
+        const next = raw
+          .replace(/^(\s*UseMailCatcher\s*=\s*)1\b/gim, '$10')
+          .replace(/^(\s*MailpitEnabled\s*=\s*)1\b/gim, '$10')
+          .replace(/^(\s*Mailpit\s*=\s*)1\b/gim, '$10');
+        if (next !== raw) {
+          fs.writeFileSync(iniPath, next, 'utf8');
+          console.log(`  Auto-config: disable Mailpit dalam Laragon (${iniPath})`);
+        }
+      } catch {}
+      break;
+    }
+  }
+}
+
 function autoConfig() {
   const cwd = process.cwd();
   const smtpHost = o.host === '0.0.0.0' ? '127.0.0.1' : o.host;
@@ -141,6 +162,7 @@ function autoConfig() {
       }
     }
   } catch {}
+  disableLaragonMailpit();
 }
 
 function getPortPids(port) {
@@ -168,6 +190,13 @@ function getPortPids(port) {
 
 function autoKillPorts(ports) {
   let killed = 0;
+  if (process.platform === 'win32') {
+    try {
+      execFileSync('taskkill', ['/IM', 'mailpit.exe', '/F'], { windowsHide: true, stdio: 'ignore' });
+      console.log('  Auto-kill: hentikan mailpit.exe');
+      killed++;
+    } catch {}
+  }
   for (const port of [...new Set(ports)]) {
     for (const pid of getPortPids(port)) {
       try {
@@ -213,6 +242,7 @@ function handleAutostart() {
     console.log('  Auto-start Laragon/XAMPP telah dibuang.');
     process.exit(0);
   }
+  disableLaragonMailpit();
   const nodeExe = process.execPath.replace(/"/g, '""');
   const scriptPath = __filename.replace(/"/g, '""');
   const vbs = `Set sh = CreateObject("WScript.Shell")\r\nsh.Run """${nodeExe}"" ""${scriptPath}"" --watch", 0, False\r\n`;
