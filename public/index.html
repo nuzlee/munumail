@@ -883,18 +883,15 @@ renderList();renderDetail();connect();
 (() => {
   const link = document.querySelector('link[rel="icon"]');
   if (!link || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const makeIcon = (bg, ring) => {
+  const makeIcon = (color) => {
     const c = document.createElement('canvas'); c.width = c.height = 64;
     const x = c.getContext('2d');
-    if (ring) { x.beginPath(); x.roundRect(0, 0, 64, 64, 16); x.fillStyle = ring; x.fill(); }
-    x.beginPath(); x.roundRect(0, 0, 64, 64, 16);
-    x.fillStyle = bg; x.fill();
-    x.strokeStyle = '#FFFFFF'; x.lineWidth = 4.8; x.lineCap = 'round'; x.lineJoin = 'round';
-    x.beginPath(); x.roundRect(12, 18, 40, 28, 5); x.stroke();
-    x.beginPath(); x.moveTo(13, 20); x.lineTo(32, 35); x.lineTo(51, 20); x.stroke();
+    x.strokeStyle = color; x.lineWidth = 5.5; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.beginPath(); x.roundRect(3, 11, 58, 42, 6); x.stroke();
+    x.beginPath(); x.moveTo(5, 16); x.lineTo(32, 36); x.lineTo(59, 16); x.stroke();
     return c.toDataURL('image/png');
   };
-  const frames = [makeIcon('#4F46E5', ''), makeIcon('#E11D48', 'rgba(225,29,72,0.45)')];
+  const frames = [makeIcon('#6366F1'), makeIcon('#F43F5E')];
   let idx = 0;
   setInterval(() => {
     if (lastBadge <= 0) return;
