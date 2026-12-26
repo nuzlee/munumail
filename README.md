@@ -60,11 +60,16 @@ npx munumail --no-config
 ### Option 2: Auto-run with Laragon / XAMPP / DevBox Pro (Windows) · Pilihan 2: Auto-run bersama Laragon / XAMPP / DevBox Pro
 
 ```bash
-npm install -g github:nuzlee/munumail
+npm install -g https://github.com/nuzlee/munumail/tarball/main
+munumail --autostart
 ```
 
-One command is all you need — `postinstall` automatically enables Laragon/XAMPP/DevBox Pro auto-start and disables Mailpit. Whenever you open **Laragon**, **XAMPP**, or **DevBox Pro**, MunuMail starts automatically and opens `http://munumail:8025` in your browser.
-Satu arahan sahaja — `postinstall` akan mengaktifkan auto-start Laragon/XAMPP/DevBox Pro dan mematikan Mailpit secara automatik. Setiap kali anda buka **Laragon**, **XAMPP**, atau **DevBox Pro**, MunuMail terus berjalan dan membuka `http://munumail:8025` dalam pelayar.
+> **Windows note · Nota Windows:** `npm install -g github:nuzlee/munumail` can leave an empty junction folder on Windows, so use the tarball URL above. · `npm install -g github:nuzlee/munumail` boleh meninggalkan folder kosong (*junction*) pada Windows, jadi guna URL tarball di atas.
+
+`munumail --autostart` registers the background watcher once (it is also attempted automatically by `postinstall`) and disables Mailpit. · `munumail --autostart` mendaftarkan pemantau latar belakang sekali sahaja (ia turut dicuba secara automatik oleh `postinstall`) dan mematikan Mailpit.
+
+While Laragon, XAMPP or DevBox Pro is running, MunuMail keeps Mailpit stopped, starts automatically and opens `http://munumail:8025` in your browser.
+Semasa Laragon, XAMPP atau DevBox Pro berjalan, MunuMail memastikan Mailpit dimatikan, bermula secara automatik dan membuka `http://munumail:8025` dalam pelayar.
 
 > **Note · Nota:** Global auto-run does not modify project files. To auto-config `.env` and generate the email layout for a specific project, run `munumail` once inside that project folder.
 > Auto-run global tidak mengubah fail projek. Untuk auto-config `.env` dan jana layout e-mel bagi sesuatu projek, jalankan `munumail` sekali di dalam folder projek tersebut.
