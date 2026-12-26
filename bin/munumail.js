@@ -46,6 +46,34 @@ for (let i = 0; i < a.length; i++) {
   }
 }
 
+function laragonProcfilePath() {
+  if (process.platform !== 'win32') return null;
+  for (const drive of ['C:', 'D:', 'E:']) {
+    const p = path.join(drive, 'laragon', 'usr', 'Procfile');
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
+function setLaragonProcfileEntry(enable) {
+  const procfile = laragonProcfilePath();
+  if (!procfile) return;
+  try {
+    const raw = fs.readFileSync(procfile, 'utf8');
+    const eol = raw.includes('\r\n') ? '\r\n' : '\n';
+    const lines = raw.split(/\r?\n/).filter((l) => !/^\s*munumail\s*:/i.test(l));
+    while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
+    if (enable) {
+      lines.push(`Munumail : autorun "${process.execPath}" "${__filename}" --no-config PWD="${path.dirname(__filename)}"`);
+    }
+    const next = lines.join(eol) + eol;
+    if (next !== raw) {
+      fs.writeFileSync(procfile, next, 'utf8');
+      console.log(`  Auto-config: ${enable ? 'tambah' : 'buang'} Munumail dalam Laragon Procfile (${procfile})`);
+    }
+  } catch {}
+}
+
 function disableLaragonMailpit() {
   if (process.platform !== 'win32') return;
   for (const drive of ['C:', 'D:', 'E:']) {
@@ -259,9 +287,11 @@ function handleAutostart() {
   if (o.removeAutostart) {
     if (fs.existsSync(vbsPath)) fs.unlinkSync(vbsPath);
     console.log('  Auto-start Laragon/XAMPP/DevBox Pro telah dibuang.');
+    setLaragonProcfileEntry(false);
     process.exit(0);
   }
   disableLaragonMailpit();
+  setLaragonProcfileEntry(true);
   const nodeExe = process.execPath.replace(/"/g, '""');
   const scriptPath = __filename.replace(/"/g, '""');
   const vbs = `Set sh = CreateObject("WScript.Shell")\r\nsh.Run """${nodeExe}"" ""${scriptPath}"" --watch", 0, False\r\n`;
@@ -286,6 +316,7 @@ if (o.installAutostart || o.removeAutostart) handleAutostart();
 
 if (o.watch) {
   disableLaragonMailpit();
+  setLaragonProcfileEntry(true);
   const lockPath = path.join(os.tmpdir(), 'munumail-watch.pid');
   try {
     if (fs.existsSync(lockPath)) {
@@ -305,6 +336,7 @@ if (o.watch) {
     const up = isDevStackRunning(procs);
     if (up) killMailpit(procs);
     if (up && !child) {
+      if (getPortPids(o.httpPort).length) return;
       const args = [__filename, '--no-config'];
       if (opened) args.push('--no-open');
       opened = true;

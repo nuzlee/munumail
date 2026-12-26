@@ -71,6 +71,8 @@ munumail --autostart
 While Laragon, XAMPP or DevBox Pro is running, MunuMail keeps Mailpit stopped, starts automatically and opens `http://munumail:8025` in your browser.
 Semasa Laragon, XAMPP atau DevBox Pro berjalan, MunuMail memastikan Mailpit dimatikan, bermula secara automatik dan membuka `http://munumail:8025` dalam pelayar.
 
+On Laragon, `munumail --autostart` also adds a `Munumail : autorun ...` line to `laragon\usr\Procfile` (the same mechanism Laragon uses for Mailpit) and comments out the Mailpit lines (backup: `Procfile.munumail.bak`). · Pada Laragon, `munumail --autostart` turut menambah baris `Munumail : autorun ...` dalam `laragon\usr\Procfile` (mekanisme sama seperti Mailpit) dan mengomen baris Mailpit (sandaran: `Procfile.munumail.bak`).
+
 > **Note · Nota:** Global auto-run does not modify project files. To auto-config `.env` and generate the email layout for a specific project, run `munumail` once inside that project folder.
 > Auto-run global tidak mengubah fail projek. Untuk auto-config `.env` dan jana layout e-mel bagi sesuatu projek, jalankan `munumail` sekali di dalam folder projek tersebut.
 
