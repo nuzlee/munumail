@@ -886,12 +886,12 @@ renderList();renderDetail();connect();
   const makeIcon = (bg, ring) => {
     const c = document.createElement('canvas'); c.width = c.height = 64;
     const x = c.getContext('2d');
-    if (ring) { x.beginPath(); x.roundRect(0, 0, 64, 64, 18); x.fillStyle = ring; x.fill(); }
-    x.beginPath(); x.roundRect(4, 4, 56, 56, 14);
+    if (ring) { x.beginPath(); x.roundRect(0, 0, 64, 64, 16); x.fillStyle = ring; x.fill(); }
+    x.beginPath(); x.roundRect(0, 0, 64, 64, 16);
     x.fillStyle = bg; x.fill();
-    x.strokeStyle = '#FFFFFF'; x.lineWidth = 4.5; x.lineCap = 'round'; x.lineJoin = 'round';
-    x.beginPath(); x.roundRect(14, 20, 36, 24, 4); x.stroke();
-    x.beginPath(); x.moveTo(15, 22); x.lineTo(32, 35); x.lineTo(49, 22); x.stroke();
+    x.strokeStyle = '#FFFFFF'; x.lineWidth = 4.8; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.beginPath(); x.roundRect(12, 18, 40, 28, 5); x.stroke();
+    x.beginPath(); x.moveTo(13, 20); x.lineTo(32, 35); x.lineTo(51, 20); x.stroke();
     return c.toDataURL('image/png');
   };
   const frames = [makeIcon('#4F46E5', ''), makeIcon('#E11D48', 'rgba(225,29,72,0.45)')];
