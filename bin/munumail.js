@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 const fs = require('fs');
 const path = require('path');
-const { execSync, spawn } = require('child_process');
+const { execSync, execFileSync, spawn } = require('child_process');
 const { start } = require('../src/server');
 const { renderEmailLayout } = require('../src/email-layout');
 const env = process.env;
@@ -163,7 +163,7 @@ function getPortPids(port) {
   const pids = new Set();
   try {
     if (process.platform === 'win32') {
-      const out = execSync('netstat -ano -p tcp', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      const out = execFileSync('netstat', ['-ano', '-p', 'tcp'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
       for (const line of out.split(/\r?\n/)) {
         const cols = line.trim().split(/\s+/);
         if (cols.length >= 5 && cols[3] === 'LISTENING' && cols[1].endsWith(`:${port}`)) {
@@ -188,7 +188,7 @@ function autoKillPorts(ports) {
     for (const pid of getPortPids(port)) {
       try {
         if (process.platform === 'win32') {
-          execSync(`taskkill /PID ${pid} /F`, { stdio: 'ignore' });
+          execFileSync('taskkill', ['/PID', String(pid), '/F'], { windowsHide: true, stdio: 'ignore' });
         } else {
           process.kill(pid, 'SIGKILL');
         }
@@ -204,13 +204,13 @@ function openBrowser(url) {
   try {
     const cmd = process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open';
     const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
-    spawn(cmd, args, { detached: true, stdio: 'ignore' }).unref();
+    spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   } catch {}
 }
 
 function isDevStackRunning() {
   try {
-    const out = execSync('tasklist /NH /FO CSV', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const out = execFileSync('tasklist', ['/NH', '/FO', 'CSV'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
     return /"(laragon|xampp-control)\.exe"/i.test(out);
   } catch {
     return false;
