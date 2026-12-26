@@ -55,7 +55,10 @@ npm install -g https://github.com/nuzlee/munumail/tarball/main && munumail --aut
 
 - Starts automatically with your stack, frees ports `1025` & `8025` and opens the Web UI. Bermula bersama stack anda, membebaskan port `1025` & `8025` dan membuka Web UI.
 - On Laragon, adds MunuMail to `usr\Procfile` and comments out Mailpit (backup: `Procfile.munumail.bak`). Restart Laragon afterwards. Pada Laragon, MunuMail ditambah ke `usr\Procfile` dan Mailpit dikomen (sandaran: `Procfile.munumail.bak`). Mulakan semula Laragon.
-- Does not modify project files; run `munumail` inside a project for `.env` and layout setup. Tidak mengubah fail projek; jalankan `munumail` dalam projek untuk tetapan `.env` dan layout.
+- Does not modify project files automatically. To **auto-config** `.env`, `composer dev`, and install the email layout for any project you open, run `munumail` once inside that project folder (no reinstall needed). · Tidak mengubah fail projek secara automatik. Untuk **auto-aktif config** `.env`, `composer dev`, dan pasang layout e-mel bagi mana-mana projek yang dibuka, jalankan `munumail` sekali di dalam folder projek tersebut (tidak perlu pasang semula).
+  ```bash
+  cd path/to/your-project && munumail
+  ```
 - Remove · Buang: `munumail --remove-autostart`
 - Use the tarball URL on Windows; `github:` installs may leave an empty folder. Guna URL tarball pada Windows; pemasangan `github:` boleh meninggalkan folder kosong.
 
