@@ -22,51 +22,74 @@ Capture, preview and manage emails during development, with no real mail server 
 
 ---
 
-## 🚀 Quick Start · Pemasangan Pantas
+## 🚀 Getting Started · Bermula
 
-**Requires · Keperluan:** Node.js 18+ · **OS:** Windows, Linux, macOS (Macintosh)
+**Requires · Keperluan:** Node.js 18+ · Windows, Linux, macOS
 
-### Per project (recommended) · Dalam projek (disyorkan)
+### Step 1 · Langkah 1: Install · Pasang
+
+Run one command in your project folder. Everything is configured automatically. Jalankan satu arahan dalam folder projek. Semua dikonfigurasi secara automatik.
 
 ```bash
 npm install -D github:nuzlee/munumail && npx munumail
 ```
 
-Automatically · Secara automatik:
+MunuMail automatically · MunuMail secara automatik:
 - Sets SMTP in `.env` to `127.0.0.1:1025` · Tetapkan SMTP dalam `.env` kepada `127.0.0.1:1025`
 - Adds auto-run to `composer dev` · Tambah auto-run pada `composer dev`
-- Generates a modern email layout automatically (`resources/views/emails/layout.blade.php` for Laravel or `emails/layout.html`) · Auto-install & jana layout e-mel moden (`resources/views/emails/layout.blade.php` untuk Laravel atau `emails/layout.html`)
-- Adds `127.0.0.1 munumail` to `hosts` (run once as Administrator) · Tambah `127.0.0.1 munumail` ke `hosts` (jalankan sekali sebagai Administrator)
+- Installs a modern email layout (`resources/views/emails/layout.blade.php` for Laravel, `emails/layout.html` for other projects) · Pasang layout e-mel moden (`resources/views/emails/layout.blade.php` untuk Laravel, `emails/layout.html` untuk projek lain)
+- Adds `127.0.0.1 munumail` to `hosts` (Windows: run once as Administrator; Linux/macOS: `sudo`) · Tambah `127.0.0.1 munumail` ke `hosts` (Windows: jalankan sekali sebagai Administrator; Linux/macOS: `sudo`)
 
-**Email Layout (auto-installed) · Cara guna layout e-mel:**
-- For **Laravel**, use `@extends('emails.layout')` with `@section('heading')`, `@section('content')`, and optional `@section('cta_url')` / `@section('cta_text')`. · Untuk **Laravel**, guna `@extends('emails.layout')` bersama `@section('heading')`, `@section('content')`, dan pilihan `@section('cta_url')` / `@section('cta_text')`.
-- For **other projects**, edit the generated `emails/layout.html` directly. · Untuk **projek lain**, ubah suai fail `emails/layout.html` yang dijana.
-- Existing layout files are never overwritten. · Fail layout sedia ada tidak akan ditimpa.
+### Step 2 · Langkah 2: Open the inbox · Buka peti masuk
 
-🌐 **Web UI:** http://127.0.0.1:8025 · http://munumail:8025
+🌐 http://127.0.0.1:8025 or · atau http://munumail:8025
+
+### Step 3 · Langkah 3: Send an email · Hantar e-mel
+
+Send mail from your app as usual. It appears in the inbox instantly. Hantar e-mel daripada aplikasi seperti biasa. Ia terus muncul dalam peti masuk.
+
+### Step 4 · Langkah 4: Use the email layout (optional) · Guna layout e-mel (pilihan)
+
+- **Laravel:** `@extends('emails.layout')` with `@section('heading')`, `@section('content')`, and optional `@section('cta_url')` / `@section('cta_text')`.
+- **Other projects · Projek lain:** edit the generated `emails/layout.html`. · Ubah suai fail `emails/layout.html` yang dijana.
+- Existing layout files are never overwritten. · Fail layout sedia ada tidak ditimpa.
 
 Skip auto-config · Langkau auto-config: `npx munumail --no-config`
 
-### Global auto-run (Windows: Laragon / XAMPP / DevBox Pro)
+---
 
-```bash
-npm install -g https://github.com/nuzlee/munumail/tarball/main && munumail --autostart
-```
+## 🖥️ Global Install · Pemasangan Global
 
-- Starts automatically with your stack, frees ports `1025` & `8025` and opens the Web UI. Bermula bersama stack anda, membebaskan port `1025` & `8025` dan membuka Web UI.
-- On Laragon, adds MunuMail to `usr\Procfile` and comments out active mail relays using ports `1025` & `8025` (backup: `Procfile.munumail.bak`). Restart Laragon afterwards. · Pada Laragon, MunuMail ditambah ke `usr\Procfile` dan semua mail relay aktif yang menggunakan port `1025` & `8025` dikomen (sandaran: `Procfile.munumail.bak`). Mulakan semula Laragon.
-- Does not modify project files automatically. To enable `.env` auto-config and auto-install the email layout for a specific project, run `cd <project-folder> && munumail` once (it will create `resources/views/emails/layout.blade.php` for Laravel or `emails/layout.html`). · Tidak mengubah fail projek secara automatik. Untuk aktifkan auto-config `.env` dan pasang layout e-mel pada sesuatu projek, jalankan `cd <folder-projek> && munumail` sekali (ia akan mencipta `resources/views/emails/layout.blade.php` untuk Laravel atau `emails/layout.html`).
+Install once, use for every project. · Pasang sekali, guna untuk semua projek.
+
+| Platform | One-line command · Arahan satu baris |
+|---|---|
+| Windows (Laragon / XAMPP / DevBox Pro) | `npm install -g https://github.com/nuzlee/munumail/tarball/main && munumail --autostart` |
+| Linux / macOS | `npm install -g github:nuzlee/munumail && munumail` |
+
+**Windows:**
+- Starts automatically with your stack, frees ports `1025` & `8025` and opens the Web UI. Bermula bersama stack, membebaskan port `1025` & `8025` dan membuka Web UI.
+- Laragon: MunuMail is added to `usr\Procfile` and Mailpit is commented out (backup: `Procfile.munumail.bak`). Restart Laragon afterwards. Laragon: MunuMail ditambah ke `usr\Procfile` dan Mailpit dikomen (sandaran: `Procfile.munumail.bak`). Mulakan semula Laragon.
+- Use the tarball URL; `github:` installs may leave an empty folder. Guna URL tarball; pemasangan `github:` boleh meninggalkan folder kosong.
 - Remove · Buang: `munumail --remove-autostart`
-- Use the tarball URL on Windows; `github:` installs may leave an empty folder. Guna URL tarball pada Windows; pemasangan `github:` boleh meninggalkan folder kosong.
 
-### Linux / macOS
+**Per-project setup · Tetapan setiap projek:** global install does not modify project files automatically. Run this once inside each project (no reinstall needed) to auto-configure `.env`, `composer dev` and install the email layout: Pemasangan global tidak mengubah fail projek secara automatik. Jalankan sekali dalam setiap projek (tidak perlu pasang semula) untuk auto-config `.env`, `composer dev` dan pasang layout e-mel:
 
 ```bash
-npm install -g github:nuzlee/munumail && munumail
+cd path/to/your-project && munumail
 ```
 
-- Core features (SMTP, Web UI, REST API, SSE, auto-config, port cleanup via `lsof`, browser open via `open`/`xdg-open`, and `/etc/hosts` with `sudo`) work natively. · Ciri teras (SMTP, Web UI, REST API, SSE, auto-config, bebas port melalui `lsof`, buka pelayar melalui `open`/`xdg-open`, dan `/etc/hosts` dengan `sudo`) disokong sepenuhnya.
-- `--autostart` / `--remove-autostart` (Laragon, XAMPP, DevBox Pro) are Windows-only. · `--autostart` / `--remove-autostart` hanya untuk Windows.
+`--autostart` is Windows-only. · `--autostart` hanya untuk Windows.
+
+---
+
+## 🛠️ Troubleshooting (Windows) · Penyelesaian Masalah
+
+**`EBUSY` / `EPERM` on update · semasa kemas kini:** open PowerShell, then run this single command (stops MunuMail, reinstalls, re-enables auto-run). Buka PowerShell, kemudian jalankan satu arahan ini (henti MunuMail, pasang semula, aktif semula auto-run).
+
+```powershell
+Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'node.exe' -and $_.CommandLine -match 'munumail') -or ($_.Name -eq 'cmd.exe' -and $_.CommandLine -match 'Procfile\.bat.*munumail') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; npm install -g https://github.com/nuzlee/munumail/tarball/main; if ($?) { munumail --autostart }
+```
 
 ---
 
@@ -81,17 +104,7 @@ npm install -g github:nuzlee/munumail && munumail
 | `--no-config` | `MUNUMAIL_NO_CONFIG` | – | Skip auto-config · Langkau auto-config |
 | `--no-kill` | – | – | Keep other mail relays · Kekalkan mail relay lain |
 | `--no-open` | – | – | Don't open browser · Jangan buka pelayar |
-| `--autostart` / `--remove-autostart` | – | – | Add / remove auto-run · Tambah / buang auto-run |
-
----
-
-## 🛠️ Troubleshooting (Windows) · Penyelesaian Masalah
-
-**`EBUSY` / `EPERM` on global update · semasa kemas kini global:** open **PowerShell** in your project or Laragon folder first, then run this single command. Buka **PowerShell** dalam folder projek atau Laragon dahulu, kemudian jalankan satu arahan ini.
-
-```powershell
-Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'node.exe' -and $_.CommandLine -match 'munumail') -or ($_.Name -eq 'cmd.exe' -and $_.CommandLine -match 'Procfile\.bat.*munumail') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; npm install -g https://github.com/nuzlee/munumail/tarball/main; if ($?) { munumail --autostart }
-```
+| `--autostart` / `--remove-autostart` | – | – | Add / remove auto-run (Windows) · Tambah / buang auto-run (Windows) |
 
 ---
 
