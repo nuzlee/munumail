@@ -222,10 +222,23 @@ function openBrowser(url) {
   } catch {}
 }
 
-function isDevStackRunning() {
+function getRunningProcesses() {
   try {
-    const out = execFileSync('tasklist', ['/NH', '/FO', 'CSV'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
-    return /"(laragon|xampp-control|devbox(\s*pro)?)\.exe"/i.test(out);
+    return execFileSync('tasklist', ['/NH', '/FO', 'CSV'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return '';
+  }
+}
+
+function isDevStackRunning(procs = getRunningProcesses()) {
+  return /"(laragon|xampp-control|devbox(\s*pro)?)\.exe"/i.test(procs);
+}
+
+function killMailpit(procs = getRunningProcesses()) {
+  if (!/"mailpit\.exe"/i.test(procs)) return false;
+  try {
+    execFileSync('taskkill', ['/IM', 'mailpit.exe', '/F'], { windowsHide: true, stdio: 'ignore' });
+    return true;
   } catch {
     return false;
   }
@@ -282,7 +295,9 @@ if (o.watch) {
   let child = null;
   let opened = false;
   const tick = () => {
-    const up = isDevStackRunning();
+    const procs = getRunningProcesses();
+    const up = isDevStackRunning(procs);
+    if (up) killMailpit(procs);
     if (up && !child) {
       const args = [__filename, '--no-config'];
       if (opened) args.push('--no-open');
