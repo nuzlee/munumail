@@ -828,6 +828,22 @@ function connect(){
 }
 async function load(){try{const r=await fetch('/api/messages');if(r.ok){msgs=await r.json();renderList()}}catch{}}
 renderList();renderDetail();connect();
+
+(() => {
+  const link = document.querySelector('link[rel="icon"]');
+  if (!link || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const frames = [0, -0.8, -1.6, -2.0, -1.6, -0.8, 0, 0, 0, 0];
+  let idx = 0;
+  const makeUrl = (dy) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4F46E5"/><stop offset="100%" stop-color="#6366F1"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#bg)"/><g transform="translate(3.5 ${(3.5 + dy).toFixed(1)}) scale(1.04)" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></g></svg>`;
+    return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  };
+  setInterval(() => {
+    if (document.hidden) return;
+    link.href = makeUrl(frames[idx]);
+    idx = (idx + 1) % frames.length;
+  }, 140);
+})();
 </script>
 </body>
 </html>
