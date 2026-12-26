@@ -827,12 +827,20 @@ document.addEventListener('keydown',e=>{
     q='';$('#q').value='';$('#q').blur();renderList();
   }
 });
+let clearArmed=false,clearTimer=null;
+const resetClear=()=>{clearArmed=false;clearTimeout(clearTimer);const b=$('#clear');if(b)b.innerHTML='<animate-icons name="trash-2" size="14"></animate-icons>Clear'};
 $('#clear').onclick=async()=>{
   if(!msgs.length){toast('Inbox is already empty');return}
-  if(!confirm('Delete all messages?'))return;
+  if(!clearArmed){
+    clearArmed=true;
+    $('#clear').innerHTML='<animate-icons name="trash-2" size="14"></animate-icons>Confirm?';
+    clearTimer=setTimeout(resetClear,3000);
+    return;
+  }
+  resetClear();
   try{
     const r=await fetch('/api/messages',{method:'DELETE'});
-    if(r.ok)toast('All messages cleared');
+    if(r.ok){msgs=[];sel=cur=null;renderList();renderDetail();document.body.classList.remove('open');toast('All messages cleared')}
     else toast('Failed to clear inbox');
   }catch{toast('Server is offline')}
 };

@@ -8,11 +8,20 @@ const crypto = require('crypto');
 const addr = (a) => (a ? a.value.map((x) => ({ name: x.name || '', address: x.address || '' })) : []);
 
 function extractOtp(subject, text, html) {
-  const plain = (text || String(html || '').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const raw = text || String(html || '').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ');
+  const plain = raw
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/:\d{2,5}\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   const hay = `${subject || ''}\n${plain}`;
-  if (!/\b(otp|one[- ]time|verification|verify|passcode|pin|access\s*code|login\s*code|security\s*code|auth(?:entication)?\s*code|kod\s*(?:pengesahan|otp|akses|keselamatan|log\s*masuk))\b/i.test(hay)) return '';
+  if (!/\b(otp|one[- ]time|verification|verify|passcode|pin|access\s*code|login\s*code|security\s*code|auth(?:entication)?\s*code|kod\s*(?:pengesahan|otp|akses|keselamatan|log\s*masuk|laluan))\b/i.test(hay)) return '';
   const direct = plain.match(/(?:otp|code|kod|passcode|pin)\s*(?:is|ialah|anda|:|-|\s){0,12}\b(\d{4,8})\b/i);
   if (direct) return direct[1];
+  const six = plain.match(/\b(\d{6})\b/);
+  if (six) return six[1];
+  const spaced = plain.match(/\b(\d(?:\s+\d){5})\b/);
+  if (spaced) return spaced[1].replace(/\s+/g, '');
   const any = plain.match(/\b(\d{4,8})\b/);
   return any ? any[1] : '';
 }
