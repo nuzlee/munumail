@@ -1,61 +1,104 @@
-# munumail
+# 📬 MunuMail
 
-Peti mel SMTP tempatan untuk pembangunan. Tangkap semua email daripada aplikasi anda dan lihat dalam UI web moden. Port lalai sama seperti Mailpit: **SMTP 1025**, **UI 8025**.
+**Local SMTP server for developers · Pelayan SMTP tempatan untuk pembangun**
 
-![Paparan UI munumail](docs/preview.png)
+Capture, preview and manage emails from your app during development, with no real mail server needed.
+Tangkap, pratonton dan urus e-mel daripada aplikasi anda semasa pembangunan, tanpa pelayan mel sebenar.
 
-## Cara Paling Senang Pasang & Auto-Run
+> Easy Setup · Auto-Config · Modern UI · Privacy First
+> Mudah Dipasang · Konfigurasi Automatik · UI Moden · Privasi Diutamakan
 
-Keperluan: **Node.js 18+**.
+![MunuMail Web UI](docs/preview.png)
 
-### Pilihan 1: Pasang dalam projek (Auto-Config & Auto-Run — tiada edit manual)
+---
 
-Jalankan 2 arahan ini sahaja dalam folder projek anda:
+## ✨ Features · Ciri Utama
+
+| English | Bahasa Melayu |
+|---|---|
+| **Modern Web UI** – clean, responsive inbox | **Web UI Moden** – peti masuk kemas dan responsif |
+| **Auto-Config** – updates SMTP settings in `.env` | **Auto-Config** – kemas kini tetapan SMTP dalam `.env` |
+| **Laravel Ready** – auto-runs with `composer dev` (Laravel 11+) | **Sedia untuk Laravel** – auto-run melalui `composer dev` (Laravel 11+) |
+| **Real-Time** – live updates via Server-Sent Events | **Masa Nyata** – kemas kini langsung melalui SSE |
+| **Lightweight** – in-memory storage, no database | **Ringan** – simpanan dalam RAM, tanpa pangkalan data |
+| **Offline Ready** – Poppins and AnimateIcons bundled | **Sedia Luar Talian** – Poppins dan AnimateIcons disertakan |
+| **Privacy First** – no analytics or tracking | **Privasi Diutamakan** – tiada analitik atau penjejakan |
+
+---
+
+## 🚀 Quick Start · Pemasangan Pantas
+
+**Requires · Keperluan:** Node.js 18+
+
+### Option 1: Per project (recommended) · Pilihan 1: Dalam projek (disyorkan)
 
 ```bash
 npm install -D github:nuzlee/munumail
 npx munumail
 ```
 
-Semuanya akan **dikonfigurasi secara automatik**:
-- Mengemas kini tetapan SMTP dalam `.env` (`127.0.0.1:1025`) secara automatik.
-- Menambah `"npx munumail"` ke dalam `composer.json` (`composer dev`) secara automatik untuk projek Laravel 11+ supaya ia **auto-run** setiap kali anda jalankan `composer dev`.
-- Mencipta **layout email moden** (fon Poppins + AnimateIcons) di `resources/views/emails/layout.blade.php` (Laravel) atau `emails/layout.html` (projek lain).
+MunuMail will automatically · MunuMail akan secara automatik:
 
-Buka UI web di http://127.0.0.1:8025.
+1. Set SMTP in `.env` to `127.0.0.1:1025` · Tetapkan SMTP dalam `.env` kepada `127.0.0.1:1025`
+2. Add auto-run to `composer dev` (Laravel 11+) · Tambah auto-run pada `composer dev` (Laravel 11+)
 
-> Guna `npx munumail --no-config` jika tidak mahu auto-config.
+🌐 **Web UI:** http://127.0.0.1:8025
 
-### Pilihan 2: Sentiasa hidup di latar belakang (untuk semua projek / Laragon / XAMPP)
+Skip auto-config · Langkau konfigurasi automatik:
 
-Pasang sekali sahaja secara global bersama PM2 — tidak perlu pasang dalam setiap projek:
+```bash
+npx munumail --no-config
+```
+
+### Option 2: Global (Laragon / XAMPP) · Pilihan 2: Global
 
 ```bash
 npm install -g github:nuzlee/munumail pm2
 pm2 start munumail --name munumail && pm2 save
 ```
 
-> **Nota Laragon:** Matikan Mail Catcher / Mailpit terbina dalam Laragon terlebih dahulu supaya tidak bertembung pada port `1025` dan `8025`.
+> **Note · Nota:** Stop Mailpit or any mail catcher in Laragon to avoid port conflicts.
+> Hentikan Mailpit atau mail catcher dalam Laragon untuk elak konflik port.
 
-## Pilihan CLI
+---
 
-| Bendera | Env | Lalai |
+## ⚙️ Configuration · Konfigurasi
+
+| CLI | Environment Variable | Default | Description · Keterangan |
+|---|---|---|---|
+| `--smtp-port` | `MUNUMAIL_SMTP_PORT` | `1025` | SMTP port · Port SMTP |
+| `--http-port` | `MUNUMAIL_HTTP_PORT` | `8025` | Web UI port · Port Web UI |
+| `--host` | `MUNUMAIL_HOST` | `127.0.0.1` | Bind address · Alamat ikatan |
+| `--max` | `MUNUMAIL_MAX` | `500` | Max stored emails · Had e-mel disimpan |
+| `--no-config` | – | – | Skip auto-config · Langkau auto-config |
+
+---
+
+## 🔌 REST API
+
+| Method | Endpoint | Description · Keterangan |
 |---|---|---|
-| `--smtp-port` | `MUNUMAIL_SMTP_PORT` | 1025 |
-| `--http-port` | `MUNUMAIL_HTTP_PORT` | 8025 |
-| `--host` | `MUNUMAIL_HOST` | 127.0.0.1 |
-| `--max` | `MUNUMAIL_MAX` | 500 |
-| `--no-config` | — | Langkau auto-config projek |
+| `GET` | `/api/messages` | List emails · Senarai e-mel |
+| `GET` | `/api/messages/:id` | Email details · Butiran e-mel |
+| `DELETE` | `/api/messages` | Delete all · Padam semua |
+| `DELETE` | `/api/messages/:id` | Delete one · Padam satu |
+| `GET` | `/api/events` | Real-time SSE · SSE masa nyata |
 
-## API
+---
 
-`GET /api/messages`, `GET /api/messages/:id`, `DELETE /api/messages`, `DELETE /api/messages/:id`, `GET /api/events` (SSE).
+## 🔐 Security & Storage · Keselamatan & Simpanan
 
-## Nota
+- **In-memory:** emails are erased when MunuMail stops. · E-mel dipadam apabila MunuMail dihentikan.
+- **Development only:** not for production. · Untuk pembangunan sahaja, bukan production.
+- **Network:** keep `--host` at `127.0.0.1`; `0.0.0.0` exposes emails to your network. · Kekalkan `--host` pada `127.0.0.1`; `0.0.0.0` mendedahkan e-mel kepada rangkaian.
 
-- **Penyimpanan:** Semua email disimpan dalam memori (RAM) dan dipadam apabila munumail dihentikan.
-- **Keselamatan:** Untuk persekitaran pembangunan tempatan sahaja. Tidak sesuai digunakan pada production atau didedahkan kepada internet awam.
-- **Mod Offline:** Font Poppins dan ikon AnimateIcons tersedia secara tempatan (`public/assets`), tanpa memerlukan sambungan internet.
-- **Privasi:** Tiada pengumpulan data, analitik atau penjejakan pengguna.
-- **Sasaran Pengguna:** Developer dan programmer.
-- **Pembangun:** nuzlee.dev
+---
+
+## 👨‍💻 Built for Developers · Dibina untuk Pembangun
+
+Works with Laravel, PHP, Node.js, Laragon, XAMPP and any SMTP-capable app.
+Sesuai untuk Laravel, PHP, Node.js, Laragon, XAMPP dan mana-mana aplikasi yang menyokong SMTP.
+
+**Developer:** nuzlee.dev · **GitHub:** https://github.com/nuzlee/munumail
+
+**Capture Emails. Preview Instantly. Develop Faster.**
