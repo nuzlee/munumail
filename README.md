@@ -57,14 +57,14 @@ Skip auto-config · Langkau konfigurasi automatik:
 npx munumail --no-config
 ```
 
-### Option 2: Auto-run with Laragon / XAMPP / Devbox (Windows) · Pilihan 2: Auto-run bersama Laragon / XAMPP / Devbox
+### Option 2: Auto-run with Laragon / XAMPP / DevBox Pro (Windows) · Pilihan 2: Auto-run bersama Laragon / XAMPP / DevBox Pro
 
 ```bash
 npm install -g github:nuzlee/munumail
 ```
 
-One command is all you need — `postinstall` automatically enables Laragon/XAMPP/Devbox auto-start and disables Mailpit. Whenever you open **Laragon**, **XAMPP**, or **Devbox**, MunuMail starts automatically and opens `http://munumail:8025` in your browser.
-Satu arahan sahaja — `postinstall` akan mengaktifkan auto-start Laragon/XAMPP/Devbox dan mematikan Mailpit secara automatik. Setiap kali anda buka **Laragon**, **XAMPP**, atau **Devbox**, MunuMail terus berjalan dan membuka `http://munumail:8025` dalam pelayar.
+One command is all you need — `postinstall` automatically enables Laragon/XAMPP/DevBox Pro auto-start and disables Mailpit. Whenever you open **Laragon**, **XAMPP**, or **DevBox Pro**, MunuMail starts automatically and opens `http://munumail:8025` in your browser.
+Satu arahan sahaja — `postinstall` akan mengaktifkan auto-start Laragon/XAMPP/DevBox Pro dan mematikan Mailpit secara automatik. Setiap kali anda buka **Laragon**, **XAMPP**, atau **DevBox Pro**, MunuMail terus berjalan dan membuka `http://munumail:8025` dalam pelayar.
 
 To remove · Untuk buang: `munumail --remove-autostart`.
 
@@ -81,8 +81,8 @@ To remove · Untuk buang: `munumail --remove-autostart`.
 | `--no-config` | – | – | Skip auto-config · Langkau auto-config |
 | `--no-kill` | – | – | Skip auto-kill mail relay · Langkau auto-kill mail relay |
 | `--no-open` | – | – | Skip auto-open browser · Jangan buka pelayar automatik |
-| `--autostart` | – | – | Auto-run when Laragon/XAMPP/Devbox opens · Auto-run bila Laragon/XAMPP/Devbox dibuka |
-| `--remove-autostart` | – | – | Remove Laragon/XAMPP/Devbox auto-run · Buang auto-run Laragon/XAMPP/Devbox |
+| `--autostart` | – | – | Auto-run when Laragon/XAMPP/DevBox Pro opens · Auto-run bila Laragon/XAMPP/DevBox Pro dibuka |
+| `--remove-autostart` | – | – | Remove Laragon/XAMPP/DevBox Pro auto-run · Buang auto-run Laragon/XAMPP/DevBox Pro |
 
 ---
 
@@ -108,8 +108,8 @@ To remove · Untuk buang: `munumail --remove-autostart`.
 
 ## 👨‍💻 Built for Developers · Dibina untuk Pembangun
 
-Works with Laravel, PHP, Node.js, Laragon, XAMPP, Devbox and any SMTP-capable app.
-Sesuai untuk Laravel, PHP, Node.js, Laragon, XAMPP, Devbox dan mana-mana aplikasi yang menyokong SMTP.
+Works with Laravel, PHP, Node.js, Laragon, XAMPP, DevBox Pro and any SMTP-capable app.
+Sesuai untuk Laravel, PHP, Node.js, Laragon, XAMPP, DevBox Pro dan mana-mana aplikasi yang menyokong SMTP.
 
 **Developer:** nuzlee.dev · **GitHub:** https://github.com/nuzlee/munumail
 

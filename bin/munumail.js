@@ -41,8 +41,8 @@ for (let i = 0; i < a.length; i++) {
   --no-config         Langkau auto-config package.json dan .env projek
   --no-kill           Langkau auto-kill mail relay pada port yang bertembung
   --no-open           Jangan buka pelayar secara automatik
-  --autostart         Pasang auto-run bila Laragon/XAMPP/Devbox dibuka (Windows)
-  --remove-autostart  Buang auto-run Laragon/XAMPP/Devbox (Windows)`);
+  --autostart         Pasang auto-run bila Laragon/XAMPP/DevBox Pro dibuka (Windows)
+  --remove-autostart  Buang auto-run Laragon/XAMPP/DevBox Pro (Windows)`);
     process.exit(0);
   }
 }
@@ -226,7 +226,7 @@ function openBrowser(url) {
 function isDevStackRunning() {
   try {
     const out = execFileSync('tasklist', ['/NH', '/FO', 'CSV'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
-    return /"(laragon|xampp-control|devbox[^"]*)\.exe"/i.test(out);
+    return /"(laragon|xampp-control|devbox(\s*pro)?)\.exe"/i.test(out);
   } catch {
     return false;
   }
@@ -234,14 +234,14 @@ function isDevStackRunning() {
 
 function handleAutostart() {
   if (process.platform !== 'win32') {
-    console.error('  --autostart hanya disokong pada Windows (Laragon/XAMPP/Devbox).');
+    console.error('  --autostart hanya disokong pada Windows (Laragon/XAMPP/DevBox Pro).');
     process.exit(1);
   }
   const startupDir = path.join(env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup');
   const vbsPath = path.join(startupDir, 'munumail-autostart.vbs');
   if (o.removeAutostart) {
     if (fs.existsSync(vbsPath)) fs.unlinkSync(vbsPath);
-    console.log('  Auto-start Laragon/XAMPP/Devbox telah dibuang.');
+    console.log('  Auto-start Laragon/XAMPP/DevBox Pro telah dibuang.');
     process.exit(0);
   }
   disableLaragonMailpit();
@@ -251,7 +251,7 @@ function handleAutostart() {
   fs.writeFileSync(vbsPath, vbs, 'utf8');
   spawn(process.execPath, [__filename, '--watch'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   console.log(`  Auto-start dipasang: ${vbsPath}`);
-  console.log('  Setiap kali Laragon, XAMPP atau Devbox dibuka, munumail akan auto-run dan buka pelayar secara automatik.');
+  console.log('  Setiap kali Laragon, XAMPP, atau DevBox Pro dibuka, munumail akan auto-run dan buka pelayar secara automatik.');
   process.exit(0);
 }
 
