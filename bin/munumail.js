@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { execSync, execFileSync, spawn } = require('child_process');
 const { renderEmailLayout } = require('../src/email-layout');
@@ -13,7 +12,6 @@ const o = {
   autoConfig: !env.MUNUMAIL_NO_CONFIG,
   autoKill: true,
   autoOpen: !env.CI,
-  watch: false,
   installAutostart: false,
   removeAutostart: false,
   postinstall: false,
@@ -27,7 +25,6 @@ for (let i = 0; i < a.length; i++) {
   else if (a[i] === '--no-config') o.autoConfig = false;
   else if (a[i] === '--no-kill') o.autoKill = false;
   else if (a[i] === '--no-open') o.autoOpen = false;
-  else if (a[i] === '--watch') o.watch = true;
   else if (a[i] === '--autostart') o.installAutostart = true;
   else if (a[i] === '--remove-autostart') o.removeAutostart = true;
   else if (a[i] === '--postinstall') o.postinstall = true;
@@ -263,52 +260,24 @@ function openBrowser(url) {
   } catch {}
 }
 
-function getRunningProcesses() {
-  try {
-    return execFileSync('tasklist', ['/NH', '/FO', 'CSV'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch {
-    return '';
-  }
-}
-
-function isDevStackRunning(procs = getRunningProcesses()) {
-  return /"(laragon|xampp-control|devbox(\s*pro)?)\.exe"/i.test(procs);
-}
-
-function killMailRelays(procs = getRunningProcesses()) {
-  let killed = false;
-  for (const exe of MAIL_RELAYS) {
-    if (!new RegExp(`"${exe.replace('.', '\\.')}"`, 'i').test(procs)) continue;
-    try {
-      execFileSync('taskkill', ['/IM', exe, '/F'], { windowsHide: true, stdio: 'ignore' });
-      killed = true;
-    } catch {}
-  }
-  return killed;
-}
-
 function handleAutostart() {
   if (process.platform !== 'win32') {
-    console.error('  --autostart hanya disokong pada Windows (Laragon/XAMPP/DevBox Pro).');
+    console.error('  --autostart hanya disokong pada Windows (Laragon).');
     process.exit(1);
   }
   const startupDir = path.join(env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup');
   const vbsPath = path.join(startupDir, 'munumail-autostart.vbs');
+  if (fs.existsSync(vbsPath)) {
+    try { fs.unlinkSync(vbsPath); } catch {}
+  }
   if (o.removeAutostart) {
-    if (fs.existsSync(vbsPath)) fs.unlinkSync(vbsPath);
-    console.log('  Auto-start Laragon/XAMPP/DevBox Pro telah dibuang.');
+    console.log('  Auto-start Laragon telah dibuang.');
     setLaragonProcfileEntry(false);
     process.exit(0);
   }
   disableLaragonMailRelays();
   setLaragonProcfileEntry(true);
-  const nodeExe = process.execPath.replace(/"/g, '""');
-  const scriptPath = __filename.replace(/"/g, '""');
-  const vbs = `Set sh = CreateObject("WScript.Shell")\r\nsh.Run """${nodeExe}"" ""${scriptPath}"" --watch", 0, False\r\n`;
-  fs.writeFileSync(vbsPath, vbs, 'utf8');
-  spawn(process.execPath, [__filename, '--watch'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-  console.log(`  Auto-start dipasang: ${vbsPath}`);
-  console.log('  Setiap kali Laragon, XAMPP, atau DevBox Pro dibuka, munumail akan auto-run dan buka pelayar secara automatik.');
+  console.log('  Auto-start dipasang melalui Laragon Procfile sahaja.');
   process.exit(0);
 }
 
@@ -324,65 +293,25 @@ if (o.postinstall) {
 
 if (o.installAutostart || o.removeAutostart) handleAutostart();
 
-if (o.watch) {
-  disableLaragonMailRelays();
-  setLaragonProcfileEntry(true);
-  const lockPath = path.join(os.tmpdir(), 'munumail-watch.pid');
-  try {
-    if (fs.existsSync(lockPath)) {
-      const oldPid = +fs.readFileSync(lockPath, 'utf8').trim();
-      if (oldPid && oldPid !== process.pid) {
-        try { process.kill(oldPid, 0); process.exit(0); } catch {}
-      }
-    }
-    fs.writeFileSync(lockPath, String(process.pid), 'utf8');
-  } catch {}
-  process.on('exit', () => { try { if (+fs.readFileSync(lockPath, 'utf8').trim() === process.pid) fs.unlinkSync(lockPath); } catch {} });
+if (o.autoConfig) autoConfig();
+const killed = o.autoKill ? autoKillPorts([o.smtpPort, o.httpPort]) : 0;
 
-  let child = null;
-  let opened = false;
-  const tick = () => {
-    const procs = getRunningProcesses();
-    const up = isDevStackRunning(procs);
-    if (up) killMailRelays(procs);
-    if (up && !child) {
-      if (getPortPids(o.httpPort).length) return;
-      const args = [__filename, '--no-config'];
-      if (opened) args.push('--no-open');
-      opened = true;
-      child = spawn(process.execPath, args, { stdio: 'ignore', windowsHide: true });
-      child.on('exit', () => { child = null; });
-    } else if (!up && child) {
-      try { child.kill(); } catch {}
-      child = null;
-      opened = false;
-    } else if (!up) {
-      opened = false;
-    }
-  };
-  tick();
-  setInterval(tick, 3000);
-} else {
-  if (o.autoConfig) autoConfig();
-  const killed = o.autoKill ? autoKillPorts([o.smtpPort, o.httpPort]) : 0;
-
-  (killed ? new Promise((r) => setTimeout(r, 300)) : Promise.resolve())
-    .then(() => require('../src/server').start(o))
-    .then(() => {
-      const hostDisplay = o.host === '0.0.0.0' ? 'localhost' : o.host;
-      let hasHostsEntry = false;
-      try {
-        const hostsPath = process.platform === 'win32'
-          ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'drivers', 'etc', 'hosts')
-          : '/etc/hosts';
-        hasHostsEntry = fs.existsSync(hostsPath) && /^\s*127\.0\.0\.1\s+.*\bmunumail\b/m.test(fs.readFileSync(hostsPath, 'utf8'));
-      } catch {}
-      const uiUrl = hasHostsEntry ? `http://munumail:${o.httpPort}` : `http://${hostDisplay}:${o.httpPort}`;
-      console.log(`\n  munumail sedia\n  SMTP  ${o.host}:${o.smtpPort}\n  UI    http://${hostDisplay}:${o.httpPort}${hasHostsEntry ? `\n        http://munumail:${o.httpPort}` : ''}\n`);
-      if (o.autoOpen) openBrowser(uiUrl);
-    }).catch((e) => {
-      if (e.code === 'EADDRINUSE') console.error(`Port ${e.port} sedang digunakan oleh mail relay lain. Matikannya atau guna --smtp-port / --http-port.`);
-      else console.error(e);
-      process.exit(1);
-    });
-}
+(killed ? new Promise((r) => setTimeout(r, 300)) : Promise.resolve())
+  .then(() => require('../src/server').start(o))
+  .then(() => {
+    const hostDisplay = o.host === '0.0.0.0' ? 'localhost' : o.host;
+    let hasHostsEntry = false;
+    try {
+      const hostsPath = process.platform === 'win32'
+        ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'drivers', 'etc', 'hosts')
+        : '/etc/hosts';
+      hasHostsEntry = fs.existsSync(hostsPath) && /^\s*127\.0\.0\.1\s+.*\bmunumail\b/m.test(fs.readFileSync(hostsPath, 'utf8'));
+    } catch {}
+    const uiUrl = hasHostsEntry ? `http://munumail:${o.httpPort}` : `http://${hostDisplay}:${o.httpPort}`;
+    console.log(`\n  munumail sedia\n  SMTP  ${o.host}:${o.smtpPort}\n  UI    http://${hostDisplay}:${o.httpPort}${hasHostsEntry ? `\n        http://munumail:${o.httpPort}` : ''}\n`);
+    if (o.autoOpen) openBrowser(uiUrl);
+  }).catch((e) => {
+    if (e.code === 'EADDRINUSE') console.error(`Port ${e.port} sedang digunakan oleh mail relay lain. Matikannya atau guna --smtp-port / --http-port.`);
+    else console.error(e);
+    process.exit(1);
+  });
