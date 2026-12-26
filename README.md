@@ -24,7 +24,7 @@ Capture, preview and manage emails during development, with no real mail server 
 
 ## 🚀 Quick Start · Pemasangan Pantas
 
-**Requires · Keperluan:** Node.js 18+
+**Requires · Keperluan:** Node.js 18+ · **OS:** Windows, Linux, macOS (Macintosh)
 
 ### Per project (recommended) · Dalam projek (disyorkan)
 
