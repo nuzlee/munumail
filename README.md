@@ -46,8 +46,8 @@ MunuMail will automatically · MunuMail akan secara automatik:
 
 1. Set SMTP in `.env` to `127.0.0.1:1025` · Tetapkan SMTP dalam `.env` kepada `127.0.0.1:1025`
 2. Add auto-run to `composer dev` (Laravel 11+) · Tambah auto-run pada `composer dev` (Laravel 11+)
-3. Add `127.0.0.1 munumail` to `hosts` (run once as Administrator) · Tambah `127.0.0.1 munumail` ke `hosts` (jalankan sekali sebagai Administrator)
-4. Add auto-run to Laragon `Procfile` (if Laragon is installed) · Tambah auto-run pada `Procfile` Laragon (jika Laragon dipasang)
+3. Generate a modern email layout (`resources/views/emails/layout.blade.php` for Laravel or `emails/layout.html`) · Cipta layout e-mel moden (`resources/views/emails/layout.blade.php` untuk Laravel atau `emails/layout.html`)
+4. Add `127.0.0.1 munumail` to `hosts` (run once as Administrator) · Tambah `127.0.0.1 munumail` ke `hosts` (jalankan sekali sebagai Administrator)
 
 🌐 **Web UI:** http://127.0.0.1:8025 · http://munumail:8025
 
@@ -65,6 +65,9 @@ npm install -g github:nuzlee/munumail
 
 One command is all you need — `postinstall` automatically enables Laragon/XAMPP/DevBox Pro auto-start and disables Mailpit. Whenever you open **Laragon**, **XAMPP**, or **DevBox Pro**, MunuMail starts automatically and opens `http://munumail:8025` in your browser.
 Satu arahan sahaja — `postinstall` akan mengaktifkan auto-start Laragon/XAMPP/DevBox Pro dan mematikan Mailpit secara automatik. Setiap kali anda buka **Laragon**, **XAMPP**, atau **DevBox Pro**, MunuMail terus berjalan dan membuka `http://munumail:8025` dalam pelayar.
+
+> **Note · Nota:** Global auto-run does not modify project files. To auto-config `.env` and generate the email layout for a specific project, run `munumail` once inside that project folder.
+> Auto-run global tidak mengubah fail projek. Untuk auto-config `.env` dan jana layout e-mel bagi sesuatu projek, jalankan `munumail` sekali di dalam folder projek tersebut.
 
 To remove · Untuk buang: `munumail --remove-autostart`.
 
