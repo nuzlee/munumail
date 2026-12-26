@@ -10,7 +10,7 @@ const o = {
   httpPort: +env.MUNUMAIL_HTTP_PORT || 8025,
   host: env.MUNUMAIL_HOST || '127.0.0.1',
   max: +env.MUNUMAIL_MAX || 500,
-  autoConfig: true,
+  autoConfig: !env.MUNUMAIL_NO_CONFIG,
   autoKill: true,
   autoOpen: !env.CI,
   watch: false,
@@ -65,7 +65,9 @@ function setLaragonProcfileEntry(enable) {
     const lines = raw.split(/\r?\n/).filter((l) => !/^\s*munumail\s*:/i.test(l));
     while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
     if (enable) {
-      lines.push(`Munumail : autorun "${process.execPath}" "${__filename}" --no-config PWD="${path.dirname(__filename)}"`);
+      const prefix = path.resolve(__dirname, '..', '..', '..');
+      if (!fs.existsSync(path.join(prefix, 'munumail.cmd'))) return;
+      lines.push(`Munumail : autorun munumail.cmd MUNUMAIL_NO_CONFIG=1 PWD=${prefix}`);
     }
     const next = lines.join(eol) + eol;
     if (next !== raw) {
