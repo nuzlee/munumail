@@ -35,8 +35,13 @@ npm install -D github:nuzlee/munumail && npx munumail
 Automatically · Secara automatik:
 - Sets SMTP in `.env` to `127.0.0.1:1025` · Tetapkan SMTP dalam `.env` kepada `127.0.0.1:1025`
 - Adds auto-run to `composer dev` · Tambah auto-run pada `composer dev`
-- Generates an email layout (`emails/layout.blade.php` or `emails/layout.html`) · Jana layout e-mel
+- Generates a modern email layout automatically (`resources/views/emails/layout.blade.php` for Laravel or `emails/layout.html`) · Auto-install & jana layout e-mel moden (`resources/views/emails/layout.blade.php` untuk Laravel atau `emails/layout.html`)
 - Adds `127.0.0.1 munumail` to `hosts` (run once as Administrator) · Tambah `127.0.0.1 munumail` ke `hosts` (jalankan sekali sebagai Administrator)
+
+**Email Layout (auto-installed) · Cara guna layout e-mel:**
+- For **Laravel**, use `@extends('emails.layout')` with `@section('heading')`, `@section('content')`, and optional `@section('cta_url')` / `@section('cta_text')`. · Untuk **Laravel**, guna `@extends('emails.layout')` bersama `@section('heading')`, `@section('content')`, dan pilihan `@section('cta_url')` / `@section('cta_text')`.
+- For **other projects**, edit the generated `emails/layout.html` directly. · Untuk **projek lain**, ubah suai fail `emails/layout.html` yang dijana.
+- Existing layout files are never overwritten. · Fail layout sedia ada tidak akan ditimpa.
 
 🌐 **Web UI:** http://127.0.0.1:8025 · http://munumail:8025
 
