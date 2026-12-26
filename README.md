@@ -52,15 +52,17 @@ Skip auto-config · Langkau konfigurasi automatik:
 npx munumail --no-config
 ```
 
-### Option 2: Global (Laragon / XAMPP) · Pilihan 2: Global
+### Option 2: Auto-run with Laragon / XAMPP (Windows) · Pilihan 2: Auto-run bersama Laragon / XAMPP
 
 ```bash
-npm install -g github:nuzlee/munumail pm2
-pm2 start munumail --name munumail && pm2 save
+npm install -g github:nuzlee/munumail
+munumail --autostart
 ```
 
-> **Note · Nota:** Stop Mailpit or any mail catcher in Laragon to avoid port conflicts.
-> Hentikan Mailpit atau mail catcher dalam Laragon untuk elak konflik port.
+Whenever you open **Laragon** or **XAMPP**, MunuMail will automatically start (no need to click *Start All* or run `npx munumail`) and open `http://munumail:8025` in your browser.
+Setiap kali anda buka **Laragon** atau **XAMPP**, MunuMail akan berjalan secara automatik (tanpa perlu tekan *Start All* atau `npx munumail`) dan terus membuka `http://munumail:8025` dalam pelayar.
+
+To remove · Untuk buang: `munumail --remove-autostart`.
 
 ---
 
@@ -75,8 +77,8 @@ pm2 start munumail --name munumail && pm2 save
 | `--no-config` | – | – | Skip auto-config · Langkau auto-config |
 | `--no-kill` | – | – | Skip auto-kill mail relay · Langkau auto-kill mail relay |
 | `--no-open` | – | – | Skip auto-open browser · Jangan buka pelayar automatik |
-| `--autostart` | – | – | Register Windows Startup auto-run · Daftar auto-run Windows Startup |
-| `--remove-autostart` | – | – | Remove Windows Startup auto-run · Buang auto-run Windows Startup |
+| `--autostart` | – | – | Auto-run when Laragon/XAMPP opens · Auto-run bila Laragon/XAMPP dibuka |
+| `--remove-autostart` | – | – | Remove Laragon/XAMPP auto-run · Buang auto-run Laragon/XAMPP |
 
 ---
 

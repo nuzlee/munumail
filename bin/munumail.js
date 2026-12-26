@@ -13,8 +13,9 @@ const o = {
   autoConfig: true,
   autoKill: true,
   autoOpen: !env.CI,
-  autoStart: false,
-  removeAutoStart: false,
+  watch: false,
+  installAutostart: false,
+  removeAutostart: false,
 };
 const a = process.argv.slice(2);
 for (let i = 0; i < a.length; i++) {
@@ -25,19 +26,20 @@ for (let i = 0; i < a.length; i++) {
   else if (a[i] === '--no-config') o.autoConfig = false;
   else if (a[i] === '--no-kill') o.autoKill = false;
   else if (a[i] === '--no-open') o.autoOpen = false;
-  else if (a[i] === '--autostart') o.autoStart = true;
-  else if (a[i] === '--remove-autostart') o.removeAutoStart = true;
+  else if (a[i] === '--watch') o.watch = true;
+  else if (a[i] === '--autostart') o.installAutostart = true;
+  else if (a[i] === '--remove-autostart') o.removeAutostart = true;
   else if (a[i] === '-h' || a[i] === '--help') {
     console.log(`munumail [pilihan]
-  --smtp-port <n>   Port SMTP (lalai 1025)
-  --http-port <n>   Port UI web (lalai 8025)
-  --host <alamat>   Alamat bind (lalai 127.0.0.1; guna 0.0.0.0 untuk Docker/LAN)
-  --max <n>         Bilangan maksimum email disimpan (lalai 500)
-  --no-config       Langkau auto-config package.json dan .env projek
-  --no-kill         Langkau auto-kill mail relay pada port yang bertembung
-  --no-open         Jangan buka pelayar secara automatik
-  --autostart       Daftar auto-run pada Windows Startup (tanpa perlu taip npx munumail)
-  --remove-autostart Buang auto-run daripada Windows Startup`);
+  --smtp-port <n>     Port SMTP (lalai 1025)
+  --http-port <n>     Port UI web (lalai 8025)
+  --host <alamat>     Alamat bind (lalai 127.0.0.1; guna 0.0.0.0 untuk Docker/LAN)
+  --max <n>           Bilangan maksimum email disimpan (lalai 500)
+  --no-config         Langkau auto-config package.json dan .env projek
+  --no-kill           Langkau auto-kill mail relay pada port yang bertembung
+  --no-open           Jangan buka pelayar secara automatik
+  --autostart         Pasang auto-run bila Laragon/XAMPP dibuka (Windows)
+  --remove-autostart  Buang auto-run Laragon/XAMPP (Windows)`);
     process.exit(0);
   }
 }
@@ -206,66 +208,74 @@ function openBrowser(url) {
   } catch {}
 }
 
-function getStartupVbsPath() {
-  if (process.platform !== 'win32' || !process.env.APPDATA) return null;
-  return path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'munumail.vbs');
-}
-
-function installAutoStart() {
-  const vbsPath = getStartupVbsPath();
-  if (!vbsPath) return;
+function isDevStackRunning() {
   try {
-    const scriptPath = path.resolve(__filename).replace(/"/g, '""');
-    const nodePath = process.execPath.replace(/"/g, '""');
-    const vbs = `Set WshShell = CreateObject("WScript.Shell")\r\nWshShell.Run """${nodePath}"" ""${scriptPath}"" --no-config", 0, False\r\n`;
-    fs.mkdirSync(path.dirname(vbsPath), { recursive: true });
-    fs.writeFileSync(vbsPath, vbs, 'utf8');
-    console.log(`  Auto-start: didaftarkan di Windows Startup (${vbsPath})`);
-  } catch (e) {
-    console.error('  Gagal mendaftar auto-start:', e.message);
+    const out = execSync('tasklist /NH /FO CSV', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return /"(laragon|xampp-control)\.exe"/i.test(out);
+  } catch {
+    return false;
   }
 }
 
-function removeAutoStart() {
-  const vbsPath = getStartupVbsPath();
-  if (!vbsPath) return;
-  try {
-    if (fs.existsSync(vbsPath)) {
-      fs.unlinkSync(vbsPath);
-      console.log('  Auto-start: dibuang daripada Windows Startup');
-    } else {
-      console.log('  Auto-start: tiada entri dijumpai');
-    }
-  } catch (e) {
-    console.error('  Gagal membuang auto-start:', e.message);
+function handleAutostart() {
+  if (process.platform !== 'win32') {
+    console.error('  --autostart hanya disokong pada Windows (Laragon/XAMPP).');
+    process.exit(1);
   }
-}
-
-if (o.removeAutoStart) {
-  removeAutoStart();
+  const startupDir = path.join(env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup');
+  const vbsPath = path.join(startupDir, 'munumail-autostart.vbs');
+  if (o.removeAutostart) {
+    if (fs.existsSync(vbsPath)) fs.unlinkSync(vbsPath);
+    console.log('  Auto-start Laragon/XAMPP telah dibuang.');
+    process.exit(0);
+  }
+  const nodeExe = process.execPath.replace(/"/g, '""');
+  const scriptPath = __filename.replace(/"/g, '""');
+  const vbs = `Set sh = CreateObject("WScript.Shell")\r\nsh.Run """${nodeExe}"" ""${scriptPath}"" --watch", 0, False\r\n`;
+  fs.writeFileSync(vbsPath, vbs, 'utf8');
+  spawn(process.execPath, [__filename, '--watch'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  console.log(`  Auto-start dipasang: ${vbsPath}`);
+  console.log('  Setiap kali Laragon atau XAMPP dibuka, munumail akan auto-run dan buka pelayar secara automatik.');
   process.exit(0);
 }
 
-if (o.autoConfig) autoConfig();
-if (o.autoStart) installAutoStart();
-const killed = o.autoKill ? autoKillPorts([o.smtpPort, o.httpPort]) : 0;
+if (o.installAutostart || o.removeAutostart) handleAutostart();
 
-(killed ? new Promise((r) => setTimeout(r, 300)) : Promise.resolve())
-  .then(() => start(o))
-  .then(() => {
-    const hostDisplay = o.host === '0.0.0.0' ? 'localhost' : o.host;
-    let hasHostsEntry = false;
-    try {
-      const hostsPath = process.platform === 'win32'
-        ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'drivers', 'etc', 'hosts')
-        : '/etc/hosts';
-      hasHostsEntry = fs.existsSync(hostsPath) && /^\s*127\.0\.0\.1\s+.*\bmunumail\b/m.test(fs.readFileSync(hostsPath, 'utf8'));
-    } catch {}
-    const uiUrl = hasHostsEntry ? `http://munumail:${o.httpPort}` : `http://${hostDisplay}:${o.httpPort}`;
-    console.log(`\n  munumail sedia\n  SMTP  ${o.host}:${o.smtpPort}\n  UI    http://${hostDisplay}:${o.httpPort}${hasHostsEntry ? `\n        http://munumail:${o.httpPort}` : ''}\n`);
-    if (o.autoOpen) openBrowser(uiUrl);
-  }).catch((e) => {
-  if (e.code === 'EADDRINUSE') console.error(`Port ${e.port} sedang digunakan (Mailpit masih hidup?). Matikannya atau guna --smtp-port / --http-port.`);
-  else console.error(e);
-  process.exit(1);
-});
+if (o.watch) {
+  let child = null;
+  const tick = () => {
+    const up = isDevStackRunning();
+    if (up && !child) {
+      child = spawn(process.execPath, [__filename, '--no-config'], { stdio: 'ignore', windowsHide: true });
+      child.on('exit', () => { child = null; });
+    } else if (!up && child) {
+      try { child.kill(); } catch {}
+      child = null;
+    }
+  };
+  tick();
+  setInterval(tick, 3000);
+} else {
+  if (o.autoConfig) autoConfig();
+  const killed = o.autoKill ? autoKillPorts([o.smtpPort, o.httpPort]) : 0;
+
+  (killed ? new Promise((r) => setTimeout(r, 300)) : Promise.resolve())
+    .then(() => start(o))
+    .then(() => {
+      const hostDisplay = o.host === '0.0.0.0' ? 'localhost' : o.host;
+      let hasHostsEntry = false;
+      try {
+        const hostsPath = process.platform === 'win32'
+          ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'drivers', 'etc', 'hosts')
+          : '/etc/hosts';
+        hasHostsEntry = fs.existsSync(hostsPath) && /^\s*127\.0\.0\.1\s+.*\bmunumail\b/m.test(fs.readFileSync(hostsPath, 'utf8'));
+      } catch {}
+      const uiUrl = hasHostsEntry ? `http://munumail:${o.httpPort}` : `http://${hostDisplay}:${o.httpPort}`;
+      console.log(`\n  munumail sedia\n  SMTP  ${o.host}:${o.smtpPort}\n  UI    http://${hostDisplay}:${o.httpPort}${hasHostsEntry ? `\n        http://munumail:${o.httpPort}` : ''}\n`);
+      if (o.autoOpen) openBrowser(uiUrl);
+    }).catch((e) => {
+      if (e.code === 'EADDRINUSE') console.error(`Port ${e.port} sedang digunakan (Mailpit masih hidup?). Matikannya atau guna --smtp-port / --http-port.`);
+      else console.error(e);
+      process.exit(1);
+    });
+}
