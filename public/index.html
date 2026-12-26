@@ -875,25 +875,24 @@ renderList();renderDetail();connect();
 (() => {
   const link = document.querySelector('link[rel="icon"]');
   if (!link || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const pulses = [
-    { c1: '#4F46E5', c2: '#6366F1', op: 1.00, sc: 1.00 },
-    { c1: '#5B52F0', c2: '#818CF8', op: 0.92, sc: 1.06 },
-    { c1: '#E11D48', c2: '#FB7185', op: 0.88, sc: 1.12 },
-    { c1: '#5B52F0', c2: '#818CF8', op: 0.92, sc: 1.06 },
-    { c1: '#4F46E5', c2: '#6366F1', op: 1.00, sc: 1.00 },
-    { c1: '#4F46E5', c2: '#6366F1', op: 1.00, sc: 1.00 },
-  ];
-  let idx = 0;
-  const makeUrl = ({ c1, c2, op, sc }) => {
-    const pad = (32 - 32 * sc) / 2;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#bg)" opacity="${op}"/><g transform="translate(${(3.5 + pad).toFixed(2)} ${(3.5 + pad).toFixed(2)}) scale(${(1.04 * sc).toFixed(3)})" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></g></svg>`;
-    return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  const makeIcon = (bg, ring) => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d');
+    if (ring) { x.beginPath(); x.roundRect(0, 0, 64, 64, 18); x.fillStyle = ring; x.fill(); }
+    x.beginPath(); x.roundRect(4, 4, 56, 56, 14);
+    x.fillStyle = bg; x.fill();
+    x.strokeStyle = '#FFFFFF'; x.lineWidth = 4.5; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.beginPath(); x.roundRect(14, 20, 36, 24, 4); x.stroke();
+    x.beginPath(); x.moveTo(15, 22); x.lineTo(32, 35); x.lineTo(49, 22); x.stroke();
+    return c.toDataURL('image/png');
   };
+  const frames = [makeIcon('#4F46E5', ''), makeIcon('#E11D48', 'rgba(225,29,72,0.45)')];
+  let idx = 0;
   setInterval(() => {
-    if (document.hidden || lastBadge <= 0) return;
-    link.href = makeUrl(pulses[idx]);
-    idx = (idx + 1) % pulses.length;
-  }, 180);
+    if (lastBadge <= 0) return;
+    idx = (idx + 1) % frames.length;
+    link.href = frames[idx];
+  }, 600);
 })();
 </script>
 </body>
