@@ -49,21 +49,26 @@ for (let i = 0; i < a.length; i++) {
 function disableLaragonMailpit() {
   if (process.platform !== 'win32') return;
   for (const drive of ['C:', 'D:', 'E:']) {
-    const iniPath = path.join(drive, 'laragon', 'usr', 'laragon.ini');
-    if (fs.existsSync(iniPath)) {
-      try {
-        const raw = fs.readFileSync(iniPath, 'utf8');
-        const next = raw
-          .replace(/^(\s*UseMailCatcher\s*=\s*)1\b/gim, '$10')
-          .replace(/^(\s*MailpitEnabled\s*=\s*)1\b/gim, '$10')
-          .replace(/^(\s*Mailpit\s*=\s*)1\b/gim, '$10');
-        if (next !== raw) {
-          fs.writeFileSync(iniPath, next, 'utf8');
-          console.log(`  Auto-config: disable Mailpit dalam Laragon (${iniPath})`);
+    const procfile = path.join(drive, 'laragon', 'usr', 'Procfile');
+    if (!fs.existsSync(procfile)) continue;
+    try {
+      const raw = fs.readFileSync(procfile, 'utf8');
+      const eol = raw.includes('\r\n') ? '\r\n' : '\n';
+      let changed = false;
+      const next = raw.split(/\r?\n/).map((line) => {
+        if (/^\s*mailpit(\.exe|\s+admin)?\s*:/i.test(line)) {
+          changed = true;
+          return `; ${line.trim()}  ; disabled by munumail`;
         }
-      } catch {}
-      break;
-    }
+        return line;
+      }).join(eol);
+      if (changed) {
+        fs.writeFileSync(procfile + '.munumail.bak', raw, 'utf8');
+        fs.writeFileSync(procfile, next, 'utf8');
+        console.log(`  Auto-config: disable Mailpit dalam Laragon (${procfile})`);
+      }
+    } catch {}
+    break;
   }
 }
 
@@ -280,6 +285,7 @@ if (o.postinstall) {
 if (o.installAutostart || o.removeAutostart) handleAutostart();
 
 if (o.watch) {
+  disableLaragonMailpit();
   const lockPath = path.join(os.tmpdir(), 'munumail-watch.pid');
   try {
     if (fs.existsSync(lockPath)) {
