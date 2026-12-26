@@ -77,7 +77,9 @@ function setLaragonProcfileEntry(enable) {
   } catch {}
 }
 
-function disableLaragonMailpit() {
+const MAIL_RELAYS = ['mailpit.exe', 'mailhog.exe', 'mailcatcher.exe'];
+
+function disableLaragonMailRelays() {
   if (process.platform !== 'win32') return;
   for (const drive of ['C:', 'D:', 'E:']) {
     const procfile = path.join(drive, 'laragon', 'usr', 'Procfile');
@@ -87,7 +89,7 @@ function disableLaragonMailpit() {
       const eol = raw.includes('\r\n') ? '\r\n' : '\n';
       let changed = false;
       const next = raw.split(/\r?\n/).map((line) => {
-        if (/^\s*mailpit(\.exe|\s+admin)?\s*:/i.test(line)) {
+        if (/^\s*(mailpit|mailhog|mailcatcher)(\.exe|\s+admin)?\s*:/i.test(line)) {
           changed = true;
           return `; ${line.trim()}  ; disabled by munumail`;
         }
@@ -96,7 +98,7 @@ function disableLaragonMailpit() {
       if (changed) {
         fs.writeFileSync(procfile + '.munumail.bak', raw, 'utf8');
         fs.writeFileSync(procfile, next, 'utf8');
-        console.log(`  Auto-config: disable Mailpit dalam Laragon (${procfile})`);
+        console.log(`  Auto-config: disable mail relay (1025 & 8025) dalam Laragon (${procfile})`);
       }
     } catch {}
     break;
@@ -199,7 +201,7 @@ function autoConfig() {
       }
     }
   } catch {}
-  disableLaragonMailpit();
+  disableLaragonMailRelays();
   setLaragonProcfileEntry(true);
 }
 
@@ -229,11 +231,13 @@ function getPortPids(port) {
 function autoKillPorts(ports) {
   let killed = 0;
   if (process.platform === 'win32') {
-    try {
-      execFileSync('taskkill', ['/IM', 'mailpit.exe', '/F'], { windowsHide: true, stdio: 'ignore' });
-      console.log('  Auto-kill: hentikan mailpit.exe');
-      killed++;
-    } catch {}
+    for (const exe of MAIL_RELAYS) {
+      try {
+        execFileSync('taskkill', ['/IM', exe, '/F'], { windowsHide: true, stdio: 'ignore' });
+        console.log(`  Auto-kill: hentikan ${exe}`);
+        killed++;
+      } catch {}
+    }
   }
   for (const port of [...new Set(ports)]) {
     for (const pid of getPortPids(port)) {
@@ -271,14 +275,16 @@ function isDevStackRunning(procs = getRunningProcesses()) {
   return /"(laragon|xampp-control|devbox(\s*pro)?)\.exe"/i.test(procs);
 }
 
-function killMailpit(procs = getRunningProcesses()) {
-  if (!/"mailpit\.exe"/i.test(procs)) return false;
-  try {
-    execFileSync('taskkill', ['/IM', 'mailpit.exe', '/F'], { windowsHide: true, stdio: 'ignore' });
-    return true;
-  } catch {
-    return false;
+function killMailRelays(procs = getRunningProcesses()) {
+  let killed = false;
+  for (const exe of MAIL_RELAYS) {
+    if (!new RegExp(`"${exe.replace('.', '\\.')}"`, 'i').test(procs)) continue;
+    try {
+      execFileSync('taskkill', ['/IM', exe, '/F'], { windowsHide: true, stdio: 'ignore' });
+      killed = true;
+    } catch {}
   }
+  return killed;
 }
 
 function handleAutostart() {
@@ -294,7 +300,7 @@ function handleAutostart() {
     setLaragonProcfileEntry(false);
     process.exit(0);
   }
-  disableLaragonMailpit();
+  disableLaragonMailRelays();
   setLaragonProcfileEntry(true);
   const nodeExe = process.execPath.replace(/"/g, '""');
   const scriptPath = __filename.replace(/"/g, '""');
@@ -319,7 +325,7 @@ if (o.postinstall) {
 if (o.installAutostart || o.removeAutostart) handleAutostart();
 
 if (o.watch) {
-  disableLaragonMailpit();
+  disableLaragonMailRelays();
   setLaragonProcfileEntry(true);
   const lockPath = path.join(os.tmpdir(), 'munumail-watch.pid');
   try {
@@ -338,7 +344,7 @@ if (o.watch) {
   const tick = () => {
     const procs = getRunningProcesses();
     const up = isDevStackRunning(procs);
-    if (up) killMailpit(procs);
+    if (up) killMailRelays(procs);
     if (up && !child) {
       if (getPortPids(o.httpPort).length) return;
       const args = [__filename, '--no-config'];
@@ -375,7 +381,7 @@ if (o.watch) {
       console.log(`\n  munumail sedia\n  SMTP  ${o.host}:${o.smtpPort}\n  UI    http://${hostDisplay}:${o.httpPort}${hasHostsEntry ? `\n        http://munumail:${o.httpPort}` : ''}\n`);
       if (o.autoOpen) openBrowser(uiUrl);
     }).catch((e) => {
-      if (e.code === 'EADDRINUSE') console.error(`Port ${e.port} sedang digunakan (Mailpit masih hidup?). Matikannya atau guna --smtp-port / --http-port.`);
+      if (e.code === 'EADDRINUSE') console.error(`Port ${e.port} sedang digunakan oleh mail relay lain. Matikannya atau guna --smtp-port / --http-port.`);
       else console.error(e);
       process.exit(1);
     });

@@ -64,12 +64,12 @@ npm install -g https://github.com/nuzlee/munumail/tarball/main && munumail --aut
 
 > **Windows note · Nota Windows:** `npm install -g github:nuzlee/munumail` can leave an empty junction folder on Windows, so use the tarball URL above. · `npm install -g github:nuzlee/munumail` boleh meninggalkan folder kosong (*junction*) pada Windows, jadi guna URL tarball di atas.
 
-`munumail --autostart` registers the background watcher once (it is also attempted automatically by `postinstall`) and disables conflicting mail relays using ports `1025` & `8025`. · `munumail --autostart` mendaftarkan pemantau latar belakang sekali sahaja (ia turut dicuba secara automatik oleh `postinstall`) dan mematikan mana-mana mail relay yang menggunakan port `1025` & `8025`.
+`munumail --autostart` registers the background watcher once (it is also attempted automatically by `postinstall`) and disables conflicting mail relays using ports `1025` & `8025`. · `munumail --autostart` mendaftarkan pemantau latar belakang sekali sahaja (ia turut dicuba secara automatik oleh `postinstall`) dan mematikan semua mail relay yang menggunakan port `1025` & `8025`.
 
-While Laragon, XAMPP or DevBox Pro is running, MunuMail stops any mail relay using ports `1025` & `8025`, starts automatically and opens `http://munumail:8025` in your browser.
-Semasa Laragon, XAMPP atau DevBox Pro berjalan, MunuMail memastikan mana-mana mail relay yang menggunakan port `1025` & `8025` dimatikan, bermula secara automatik dan membuka `http://munumail:8025` dalam pelayar.
+While Laragon, XAMPP or DevBox Pro is running, MunuMail keeps conflicting mail relays on ports `1025` & `8025` stopped, starts automatically and opens `http://munumail:8025` in your browser.
+Semasa Laragon, XAMPP atau DevBox Pro berjalan, MunuMail memastikan semua mail relay yang menggunakan port `1025` & `8025` dimatikan, bermula secara automatik dan membuka `http://munumail:8025` dalam pelayar.
 
-On Laragon, `munumail --autostart` also adds a `Munumail : autorun ...` line to `laragon\usr\Procfile` (the same mechanism Laragon uses for Mailpit) and comments out the Mailpit lines (backup: `Procfile.munumail.bak`). · Pada Laragon, `munumail --autostart` turut menambah baris `Munumail : autorun ...` dalam `laragon\usr\Procfile` (mekanisme sama seperti Mailpit) dan mengomen baris Mailpit (sandaran: `Procfile.munumail.bak`).
+On Laragon, `munumail --autostart` also adds a `Munumail : autorun ...` line to `laragon\usr\Procfile` and comments out existing mail relay lines that use ports `1025` & `8025` (backup: `Procfile.munumail.bak`). · Pada Laragon, `munumail --autostart` turut menambah baris `Munumail : autorun ...` dalam `laragon\usr\Procfile` dan mengomen baris mail relay sedia ada yang menggunakan port `1025` & `8025` (sandaran: `Procfile.munumail.bak`).
 
 > **Note · Nota:** Global auto-run does not modify project files. To auto-config `.env` and generate the email layout for a specific project, run `munumail` once inside that project folder.
 > Auto-run global tidak mengubah fail projek. Untuk auto-config `.env` dan jana layout e-mel bagi sesuatu projek, jalankan `munumail` sekali di dalam folder projek tersebut.
@@ -106,8 +106,8 @@ npm install -g https://github.com/nuzlee/munumail/tarball/main
 munumail --autostart
 ```
 
-**Laragon `usr\Procfile` & Mailpit:**
-- MunuMail automatically comments out `Mailpit.exe` and `Mailpit Admin` in `laragon\usr\Procfile` (backup saved as `Procfile.munumail.bak`).
+**Laragon `usr\Procfile` & Mail Relays (`1025` & `8025`):**
+- MunuMail automatically comments out conflicting mail relay entries (`mailpit`, `mailhog`, `mailcatcher`) in `laragon\usr\Procfile` (backup saved as `Procfile.munumail.bak`).
 - It adds `Munumail : autorun munumail.cmd MUNUMAIL_NO_CONFIG=1 PWD=<node-prefix>` (matching the format required by `Procfile.bat`, with no quoted arguments).
 - Restart Laragon completely after running `munumail --autostart` for the change to take effect.
 
