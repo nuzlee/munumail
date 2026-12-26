@@ -38,8 +38,7 @@ Tangkap, pratonton dan urus e-mel daripada aplikasi anda semasa pembangunan, tan
 ### Option 1: Per project (recommended) · Pilihan 1: Dalam projek (disyorkan)
 
 ```bash
-npm install -D github:nuzlee/munumail
-npx munumail
+npm install -D github:nuzlee/munumail && npx munumail
 ```
 
 MunuMail will automatically · MunuMail akan secara automatik:
@@ -60,8 +59,7 @@ npx munumail --no-config
 ### Option 2: Auto-run with Laragon / XAMPP / DevBox Pro (Windows) · Pilihan 2: Auto-run bersama Laragon / XAMPP / DevBox Pro
 
 ```bash
-npm install -g https://github.com/nuzlee/munumail/tarball/main
-munumail --autostart
+npm install -g https://github.com/nuzlee/munumail/tarball/main && munumail --autostart
 ```
 
 > **Windows note · Nota Windows:** `npm install -g github:nuzlee/munumail` can leave an empty junction folder on Windows, so use the tarball URL above. · `npm install -g github:nuzlee/munumail` boleh meninggalkan folder kosong (*junction*) pada Windows, jadi guna URL tarball di atas.
