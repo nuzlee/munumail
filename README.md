@@ -88,11 +88,30 @@ To remove · Untuk buang: `munumail --remove-autostart`.
 | `--http-port` | `MUNUMAIL_HTTP_PORT` | `8025` | Web UI port · Port Web UI |
 | `--host` | `MUNUMAIL_HOST` | `127.0.0.1` | Bind address · Alamat ikatan |
 | `--max` | `MUNUMAIL_MAX` | `500` | Max stored emails · Had e-mel disimpan |
-| `--no-config` | – | – | Skip auto-config · Langkau auto-config |
+| `--no-config` | `MUNUMAIL_NO_CONFIG` | – | Skip auto-config · Langkau auto-config |
 | `--no-kill` | – | – | Skip auto-kill mail relay · Langkau auto-kill mail relay |
 | `--no-open` | – | – | Skip auto-open browser · Jangan buka pelayar automatik |
 | `--autostart` | – | – | Auto-run when Laragon/XAMPP/DevBox Pro opens · Auto-run bila Laragon/XAMPP/DevBox Pro dibuka |
 | `--remove-autostart` | – | – | Remove Laragon/XAMPP/DevBox Pro auto-run · Buang auto-run Laragon/XAMPP/DevBox Pro |
+
+---
+
+## 🛠️ Updating & Troubleshooting (Windows) · Kemas Kini & Penyelesaian Masalah
+
+**`EBUSY` / `EPERM` when updating globally · `EBUSY` / `EPERM` semasa kemas kini global:**
+Stop running MunuMail processes first so `node_modules\munumail` is not locked, then reinstall using the tarball URL:
+Hentikan proses MunuMail yang sedang berjalan supaya `node_modules\munumail` tidak dikunci, kemudian pasang semula menggunakan URL tarball:
+
+```powershell
+Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'node.exe' -and $_.CommandLine -match 'munumail') -or ($_.Name -eq 'cmd.exe' -and $_.CommandLine -match 'Procfile\.bat.*munumail') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+npm install -g https://github.com/nuzlee/munumail/tarball/main
+munumail --autostart
+```
+
+**Laragon `usr\Procfile` & Mailpit:**
+- MunuMail automatically comments out `Mailpit.exe` and `Mailpit Admin` in `laragon\usr\Procfile` (backup saved as `Procfile.munumail.bak`).
+- It adds `Munumail : autorun munumail.cmd MUNUMAIL_NO_CONFIG=1 PWD=<node-prefix>` (matching the format required by `Procfile.bat`, with no quoted arguments).
+- Restart Laragon completely after running `munumail --autostart` for the change to take effect.
 
 ---
 
