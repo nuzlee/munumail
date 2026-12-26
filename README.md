@@ -54,6 +54,15 @@ npm install -g https://github.com/nuzlee/munumail/tarball/main && munumail --aut
 - Remove · Buang: `munumail --remove-autostart`
 - Use the tarball URL on Windows; `github:` installs may leave an empty folder. Guna URL tarball pada Windows; pemasangan `github:` boleh meninggalkan folder kosong.
 
+### Linux / macOS
+
+```bash
+npm install -g github:nuzlee/munumail && munumail
+```
+
+- Core features (SMTP, Web UI, REST API, SSE, auto-config, port cleanup via `lsof`, browser open via `open`/`xdg-open`, and `/etc/hosts` with `sudo`) work natively. · Ciri teras (SMTP, Web UI, REST API, SSE, auto-config, bebas port melalui `lsof`, buka pelayar melalui `open`/`xdg-open`, dan `/etc/hosts` dengan `sudo`) disokong sepenuhnya.
+- `--autostart` / `--remove-autostart` (Laragon, XAMPP, DevBox Pro) are Windows-only. · `--autostart` / `--remove-autostart` hanya untuk Windows.
+
 ---
 
 ## ⚙️ Configuration · Konfigurasi
