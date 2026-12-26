@@ -123,8 +123,12 @@ function renderDetail(){
 }
 async function pick(id){
   sel=id;seen.add(id);saveSeen();document.body.classList.add('open');
-  cur=await (await fetch('/api/messages/'+id)).json();tab=cur.html?'html':'text';
-  renderList();renderDetail();
+  try{
+    const r=await fetch('/api/messages/'+id);
+    if(!r.ok)return;
+    cur=await r.json();tab=cur.html?'html':'text';
+    renderList();renderDetail();
+  }catch{}
 }
 $('#list').onclick=e=>{const i=e.target.closest('.item');if(i)pick(i.dataset.id)};
 $('#list').onkeydown=e=>{if(e.key==='Enter'){const i=e.target.closest('.item');if(i)pick(i.dataset.id)}};
@@ -151,7 +155,7 @@ function connect(){
   es.addEventListener('delete',e=>{const{id}=JSON.parse(e.data);msgs=msgs.filter(m=>m.id!==id);if(sel===id){sel=cur=null;renderDetail();document.body.classList.remove('open')}renderList()});
   es.addEventListener('clear',()=>{msgs=[];sel=cur=null;renderList();renderDetail();document.body.classList.remove('open')});
 }
-async function load(){msgs=await (await fetch('/api/messages')).json();renderList()}
+async function load(){try{const r=await fetch('/api/messages');if(r.ok){msgs=await r.json();renderList()}}catch{}}
 renderList();renderDetail();connect();
 </script>
 </body>
