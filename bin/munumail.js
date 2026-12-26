@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execSync, execFileSync, spawn } = require('child_process');
 const { start } = require('../src/server');
@@ -140,23 +141,6 @@ function autoConfig() {
       }
     }
   } catch {}
-  try {
-    if (process.platform === 'win32') {
-      for (const drive of ['C:', 'D:', 'E:']) {
-        const laragonDir = path.join(drive, 'laragon', 'bin', 'laragon');
-        if (fs.existsSync(laragonDir)) {
-          const procfile = path.join(laragonDir, 'Procfile');
-          const content = fs.existsSync(procfile) ? fs.readFileSync(procfile, 'utf8') : '';
-          if (!/^munumail:/m.test(content)) {
-            const prefix = content && !content.endsWith('\n') ? '\r\n' : '';
-            fs.appendFileSync(procfile, `${prefix}munumail: npx -y github:nuzlee/munumail\r\n`, 'utf8');
-            console.log(`  Auto-config: tambah auto-run dalam Laragon (${procfile})`);
-          }
-          break;
-        }
-      }
-    }
-  } catch {}
 }
 
 function getPortPids(port) {
@@ -242,15 +226,34 @@ function handleAutostart() {
 if (o.installAutostart || o.removeAutostart) handleAutostart();
 
 if (o.watch) {
+  const lockPath = path.join(os.tmpdir(), 'munumail-watch.pid');
+  try {
+    if (fs.existsSync(lockPath)) {
+      const oldPid = +fs.readFileSync(lockPath, 'utf8').trim();
+      if (oldPid && oldPid !== process.pid) {
+        try { process.kill(oldPid, 0); process.exit(0); } catch {}
+      }
+    }
+    fs.writeFileSync(lockPath, String(process.pid), 'utf8');
+  } catch {}
+  process.on('exit', () => { try { if (+fs.readFileSync(lockPath, 'utf8').trim() === process.pid) fs.unlinkSync(lockPath); } catch {} });
+
   let child = null;
+  let opened = false;
   const tick = () => {
     const up = isDevStackRunning();
     if (up && !child) {
-      child = spawn(process.execPath, [__filename, '--no-config'], { stdio: 'ignore', windowsHide: true });
+      const args = [__filename, '--no-config'];
+      if (opened) args.push('--no-open');
+      opened = true;
+      child = spawn(process.execPath, args, { stdio: 'ignore', windowsHide: true });
       child.on('exit', () => { child = null; });
     } else if (!up && child) {
       try { child.kill(); } catch {}
       child = null;
+      opened = false;
+    } else if (!up) {
+      opened = false;
     }
   };
   tick();
