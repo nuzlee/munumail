@@ -838,26 +838,35 @@ document.addEventListener('keydown',e=>{
     q='';$('#q').value='';$('#q').blur();renderList();
   }
 });
-$('#clear').onclick=async()=>{if(msgs.length&&confirm('Delete all messages?'))await fetch('/api/messages',{method:'DELETE'})};
-
-const isDark=()=>{
-  const dt=document.documentElement.dataset.theme;
-  if(dt==='dark')return true;
-  if(dt==='light')return false;
-  return matchMedia('(prefers-color-scheme:dark)').matches;
+$('#clear').onclick=async()=>{
+  if(!msgs.length){toast('Inbox is already empty');return}
+  if(!confirm('Delete all messages?'))return;
+  try{
+    const r=await fetch('/api/messages',{method:'DELETE'});
+    if(r.ok)toast('All messages cleared');
+    else toast('Failed to clear inbox');
+  }catch{toast('Server is offline')}
 };
-const syncThemeIcon=()=>{
-  const dark=isDark();
-  $('#themeIcon').setAttribute('name',dark?'sun':'moon');
-  $('#themeLabel').textContent=dark?'Light':'Dark';
+
+const timeTheme=()=>{const h=new Date().getHours();return h>=6&&h<19?'light':'dark'};
+let themeMode='auto';
+try{const saved=localStorage.getItem('mm-theme');if(saved==='light'||saved==='dark'||saved==='auto')themeMode=saved}catch{}
+const applyTheme=()=>{
+  const eff=themeMode==='auto'?timeTheme():themeMode;
+  document.documentElement.dataset.theme=eff;
+  const icon=themeMode==='auto'?'clock':eff==='dark'?'sun':'moon';
+  const label=themeMode==='auto'?'Auto':eff==='dark'?'Light':'Dark';
+  $('#themeIcon').setAttribute('name',icon);
+  $('#themeLabel').textContent=label;
+  $('#theme').title=themeMode==='auto'?`Auto theme (${eff}) · Click to switch`:`${label} theme · Click to switch`;
 };
 $('#theme').onclick=()=>{
-  const next=isDark()?'light':'dark';
-  document.documentElement.dataset.theme=next;
-  try{localStorage.setItem('mm-theme',next)}catch{}
-  syncThemeIcon();
+  themeMode=themeMode==='auto'?'light':themeMode==='light'?'dark':'auto';
+  try{localStorage.setItem('mm-theme',themeMode)}catch{}
+  applyTheme();
 };
-syncThemeIcon();
+applyTheme();
+setInterval(()=>{if(themeMode==='auto')applyTheme()},60000);
 
 const hoverSel='button,a.att,.brand,.search-wrap,.item';
 document.addEventListener('mouseover',e=>{const h=e.target.closest(hoverSel);if(h&&!h.contains(e.relatedTarget))h.querySelectorAll('animate-icons').forEach(i=>i.startAnimation?.())});
@@ -884,7 +893,7 @@ renderList();renderDetail();connect();
     return `data:image/svg+xml,${encodeURIComponent(svg)}`;
   };
   setInterval(() => {
-    if (document.hidden) return;
+    if (document.hidden || lastBadge > 0) return;
     link.href = makeUrl(frames[idx]);
     idx = (idx + 1) % frames.length;
   }, 140);
