@@ -82,12 +82,10 @@ npm install -g github:nuzlee/munumail && munumail
 
 ## 🛠️ Troubleshooting (Windows) · Penyelesaian Masalah
 
-**`EBUSY` / `EPERM` on global update · semasa kemas kini global:** stop MunuMail processes, then reinstall. Hentikan proses MunuMail, kemudian pasang semula.
+**`EBUSY` / `EPERM` on global update · semasa kemas kini global:** open **PowerShell** in your project or Laragon folder first, then run this single command. Buka **PowerShell** dalam folder projek atau Laragon dahulu, kemudian jalankan satu arahan ini.
 
 ```powershell
-Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'node.exe' -and $_.CommandLine -match 'munumail') -or ($_.Name -eq 'cmd.exe' -and $_.CommandLine -match 'Procfile\.bat.*munumail') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-npm install -g https://github.com/nuzlee/munumail/tarball/main
-munumail --autostart
+Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'node.exe' -and $_.CommandLine -match 'munumail') -or ($_.Name -eq 'cmd.exe' -and $_.CommandLine -match 'Procfile\.bat.*munumail') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; npm install -g https://github.com/nuzlee/munumail/tarball/main; if ($?) { munumail --autostart }
 ```
 
 ---
