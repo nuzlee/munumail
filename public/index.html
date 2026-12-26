@@ -6,6 +6,8 @@
 <title>munumail</title>
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="stylesheet" href="/assets/fonts/poppins.css">
+<script src="/assets/popper.min.js" defer></script>
+<script src="/assets/tippy.min.js" defer></script>
 <script src="/assets/lucide.js" defer></script>
 <style>
 :root{
@@ -613,6 +615,9 @@ pre{
   z-index:50;
 }
 .toast.show{opacity:1;transform:translateY(0)}
+.icon-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.tippy-box[data-theme~='munumail']{background:var(--ink);color:var(--panel);font-family:inherit;font-size:11.5px;font-weight:500;border-radius:8px;box-shadow:var(--shadow-md)}
+.tippy-box[data-theme~='munumail']>.tippy-arrow::before{color:var(--ink)}
 
 @media(max-width:860px){
   body{grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);padding:8px;gap:8px}
@@ -650,7 +655,8 @@ pre{
     </div>
     <div class="row">
       <span class="count-badge" id="count">0 messages</span>
-      <button id="theme" class="icon-btn" style="margin-left:auto" title="Toggle theme"><animate-icons id="themeIcon" name="moon" size="14"></animate-icons><span id="themeLabel">Dark</span></button>
+      <button id="persist" class="icon-btn" style="margin-left:auto" title="Save emails: OFF · Click to enable"><animate-icons id="persistIcon" name="database" size="14"></animate-icons><span id="persistLabel">Save</span></button>
+      <button id="theme" class="icon-btn" title="Toggle theme"><animate-icons id="themeIcon" name="moon" size="14"></animate-icons><span id="themeLabel">Dark</span></button>
       <button id="clear" class="danger icon-btn" title="Delete all messages"><animate-icons name="trash-2" size="14"></animate-icons>Clear</button>
     </div>
   </div>
@@ -858,6 +864,27 @@ $('#clear').onclick=async()=>{
   }catch{toast('Server is offline')}
 };
 
+function setTip(el,text){
+  if(!el)return;
+  if(el._tippy){el._tippy.setContent(text);return}
+  if(window.tippy){el.removeAttribute('title');tippy(el,{content:text,theme:'munumail',delay:[180,0]});return}
+  el.setAttribute('title',text);
+}
+function initTooltips(root=document){
+  if(!window.tippy)return;
+  root.querySelectorAll('[title]').forEach(el=>{
+    const t=el.getAttribute('title');
+    if(!t)return;
+    el.removeAttribute('title');
+    if(el._tippy)el._tippy.setContent(t);
+    else tippy(el,{content:t,theme:'munumail',delay:[180,0]});
+  });
+}
+window.addEventListener('DOMContentLoaded',()=>{
+  initTooltips();
+  new MutationObserver(()=>initTooltips()).observe(document.body,{childList:true,subtree:true});
+});
+
 const timeTheme=()=>{const h=new Date().getHours();return h>=6&&h<19?'light':'dark'};
 let themeMode='auto';
 try{const saved=localStorage.getItem('mm-theme');if(saved==='light'||saved==='dark'||saved==='auto')themeMode=saved}catch{}
@@ -868,7 +895,7 @@ const applyTheme=()=>{
   const label=themeMode==='auto'?'Auto':eff==='dark'?'Light':'Dark';
   $('#themeIcon').setAttribute('name',icon);
   $('#themeLabel').textContent=label;
-  $('#theme').title=themeMode==='auto'?`Auto theme (${eff}) · Click to switch`:`${label} theme · Click to switch`;
+  setTip($('#theme'),themeMode==='auto'?`Auto theme (${eff}) · Click to switch`:`${label} theme · Click to switch`);
 };
 $('#theme').onclick=()=>{
   themeMode=themeMode==='auto'?'light':themeMode==='light'?'dark':'auto';
@@ -882,13 +909,34 @@ const hoverSel='button,a.att,.brand,.search-wrap,.item';
 document.addEventListener('mouseover',e=>{const h=e.target.closest(hoverSel);if(h&&!h.contains(e.relatedTarget))h.querySelectorAll('animate-icons').forEach(i=>i.startAnimation?.())});
 document.addEventListener('mouseout',e=>{const h=e.target.closest(hoverSel);if(h&&!h.contains(e.relatedTarget))h.querySelectorAll('animate-icons').forEach(i=>i.stopAnimation?.())});
 
+let persistEnabled=false;
+const applyPersist=()=>{
+  const btn=$('#persist');
+  btn.classList.toggle('active',persistEnabled);
+  $('#persistLabel').textContent=persistEnabled?'Saved':'Save';
+  setTip(btn,persistEnabled?'Save emails: ON · Click to disable':'Save emails: OFF · Click to enable');
+};
+$('#persist').onclick=async()=>{
+  try{
+    const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({persist:!persistEnabled})});
+    if(r.ok){
+      const d=await r.json();
+      persistEnabled=!!d.persist;
+      applyPersist();
+      toast(persistEnabled?'Save emails enabled':'Save emails disabled');
+    }
+  }catch{toast('Failed to update settings')}
+};
+async function loadSettings(){try{const r=await fetch('/api/settings');if(r.ok){const d=await r.json();persistEnabled=!!d.persist;applyPersist()}}catch{}}
+
 function connect(){
   const es=new EventSource('/api/events');
-  es.onopen=()=>{$('#liveWrap').classList.remove('off');$('#liveText').textContent='Live';load()};
+  es.onopen=()=>{$('#liveWrap').classList.remove('off');$('#liveText').textContent='Live';load();loadSettings()};
   es.onerror=()=>{$('#liveWrap').classList.add('off');$('#liveText').textContent='Offline'};
   es.addEventListener('new',e=>{msgs.unshift(JSON.parse(e.data));renderList()});
   es.addEventListener('delete',e=>{const{id}=JSON.parse(e.data);msgs=msgs.filter(m=>m.id!==id);if(sel===id){sel=cur=null;renderDetail();document.body.classList.remove('open')}renderList()});
   es.addEventListener('clear',()=>{msgs=[];sel=cur=null;renderList();renderDetail();document.body.classList.remove('open')});
+  es.addEventListener('settings',e=>{const d=JSON.parse(e.data);persistEnabled=!!d.persist;applyPersist()});
 }
 async function load(){try{const r=await fetch('/api/messages');if(r.ok){msgs=await r.json();renderList()}}catch{}}
 renderList();renderDetail();connect();

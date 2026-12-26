@@ -10,8 +10,10 @@ Capture, preview and manage emails during development, with no real mail server 
 
 ## ✨ Features
 
-- **Ultra-Lightweight Go Binary** – single ~8 MB executable, ~10 MB RAM, zero external dependencies, instant startup
-- **Modern Web UI** – responsive inbox, light/dark theme, embedded assets (offline-ready)
+- **Ultra-Lightweight Go Binary** – single standalone executable (~12 MB with embedded SQLite & UI), ~10 MB RAM, instant startup
+- **Modern Web UI** – responsive inbox, light/dark theme, Tippy.js tooltips, bundled offline assets
+- **Optional Email Persistence (SQLite)** – toggle **Save** in the UI to keep emails across restarts (off by default, pure in-memory when disabled)
+- **Self-Update** – run `munumail --update` anytime to grab the latest GitHub Release binary
 - **Real-Time** – live status, unread counter, SSE updates, automatic OTP code extraction
 - **Responsive Preview** – Desktop / Tablet / Mobile
 - **Quick Copy & Shortcuts** – copy subject, text, headers; `/` search, `Esc` clear
@@ -25,11 +27,18 @@ Capture, preview and manage emails during development, with no real mail server 
 **Requires:** Nothing (standalone binary) · Windows, Linux, macOS
 *(Building from source requires Go 1.22+)*
 
-### Step 1: Build & Auto-Install (Windows / Laragon)
+### Step 1: Install (Windows / Laragon — no Go required)
 
 ```powershell
-go build -ldflags="-s -w" -o munumail.exe .
-.\munumail.exe --install
+Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile munumail.exe; .\munumail.exe --install
+```
+
+*(Or build from source with Go 1.26+: `go build -ldflags="-s -w" -o munumail.exe . && .\munumail.exe --install`)*
+
+To update anytime later:
+
+```powershell
+munumail --update
 ```
 
 MunuMail automatically:
@@ -101,10 +110,12 @@ go build -ldflags="-s -w" -o munumail.exe .
 | `--http-port` | `MUNUMAIL_HTTP_PORT` | `8687` | Web UI port |
 | `--host` | `MUNUMAIL_HOST` | `127.0.0.1` | Bind address |
 | `--max` | `MUNUMAIL_MAX` | `500` | Max stored emails |
+| `--db` | `MUNUMAIL_DB` | `<config>/munumail/munumail.db` | SQLite database path (used when Save toggle is ON) |
 | `--no-config` | `MUNUMAIL_NO_CONFIG` | – | Skip auto-config |
 | `--no-kill` | – | – | Keep other mail relays |
 | `--no-open` | – | – | Don't open browser |
 | `--background` | – | – | Run silently in the background without keeping a terminal window open |
+| `--update` | – | – | Download and install the latest release from GitHub |
 | `--install` | – | – | Install `munumail.exe` to `<laragon>\bin\munumail`, add to `PATH` & Laragon `Procfile` (Windows) |
 | `--autostart` / `--remove-autostart` | – | – | Add / remove Laragon auto-run (Windows) |
 
@@ -118,6 +129,7 @@ go build -ldflags="-s -w" -o munumail.exe .
 | `DELETE` | `/api/messages` | Delete all |
 | `DELETE` | `/api/messages/:id` | Delete one |
 | `GET` | `/api/events` | Real-time SSE |
+| `GET` / `POST` | `/api/settings` | Get / toggle email persistence (`{"persist": true/false}`) |
 
 ## 🔐 Security
 

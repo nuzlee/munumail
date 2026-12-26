@@ -112,6 +112,8 @@ type AppServer struct {
 	mu       sync.RWMutex
 	messages []*Message
 	max      int
+	persist  bool
+	store    *Store
 
 	sseMu   sync.Mutex
 	clients map[chan string]struct{}
@@ -121,9 +123,21 @@ type AppServer struct {
 }
 
 func startServers(cfg Options) (*AppServer, error) {
+	store, err := openStore(cfg.DBPath)
+	if err != nil {
+		return nil, fmt.Errorf("SQLite: %w", err)
+	}
+
 	app := &AppServer{
 		max:     cfg.Max,
+		persist: store.GetPersist(),
+		store:   store,
 		clients: make(map[chan string]struct{}),
+	}
+	if app.persist {
+		if loaded, err := store.LoadMessages(cfg.Max); err == nil {
+			app.messages = loaded
+		}
 	}
 
 	smtpAddr := fmt.Sprintf("%s:%d", cfg.Host, cfg.SMTPPort)
@@ -190,6 +204,11 @@ func startServers(cfg Options) (*AppServer, error) {
 			return
 		}
 
+		if len(parts) >= 2 && parts[1] == "settings" {
+			app.handleSettings(w, r)
+			return
+		}
+
 		if len(parts) < 2 || parts[1] != "messages" {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "Not found"})
 			return
@@ -208,7 +227,11 @@ func startServers(cfg Options) (*AppServer, error) {
 			case http.MethodDelete:
 				app.mu.Lock()
 				app.messages = nil
+				persist := app.persist
 				app.mu.Unlock()
+				if persist {
+					_ = app.store.ClearMessages()
+				}
 				app.emit("clear", map[string]any{})
 				writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 			default:
@@ -255,10 +278,14 @@ func startServers(cfg Options) (*AppServer, error) {
 		case http.MethodDelete:
 			app.mu.Lock()
 			deleted := app.deleteLocked(id)
+			persist := app.persist
 			app.mu.Unlock()
 			if !deleted {
 				writeJSON(w, http.StatusNotFound, map[string]string{"error": "Message not found"})
 				return
+			}
+			if persist {
+				_ = app.store.DeleteMessage(id)
 			}
 			app.emit("delete", map[string]string{"id": id})
 			writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
@@ -281,8 +308,45 @@ func (a *AppServer) addMessage(m *Message) {
 	if len(a.messages) > a.max {
 		a.messages = a.messages[:a.max]
 	}
+	persist := a.persist
 	a.mu.Unlock()
+	if persist {
+		_ = a.store.SaveMessage(m, a.max)
+	}
 	a.emit("new", m.summary())
+}
+
+func (a *AppServer) handleSettings(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		a.mu.RLock()
+		persist := a.persist
+		a.mu.RUnlock()
+		writeJSON(w, http.StatusOK, map[string]bool{"persist": persist})
+	case http.MethodPost:
+		var body struct {
+			Persist bool `json:"persist"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON"})
+			return
+		}
+		a.mu.Lock()
+		a.persist = body.Persist
+		snapshot := append([]*Message(nil), a.messages...)
+		a.mu.Unlock()
+
+		_ = a.store.SetPersist(body.Persist)
+		if body.Persist {
+			_ = a.store.SaveAll(snapshot, a.max)
+		} else {
+			_ = a.store.ClearMessages()
+		}
+		a.emit("settings", map[string]bool{"persist": body.Persist})
+		writeJSON(w, http.StatusOK, map[string]bool{"persist": body.Persist})
+	default:
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
+	}
 }
 
 func (a *AppServer) findLocked(id string) *Message {

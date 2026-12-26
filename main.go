@@ -14,10 +14,12 @@ type Options struct {
 	HTTPPort         int
 	Host             string
 	Max              int
+	DBPath           string
 	AutoConfig       bool
 	AutoKill         bool
 	AutoOpen         bool
 	Background       bool
+	Update           bool
 	Install          bool
 	InstallAutostart bool
 	RemoveAutostart  bool
@@ -45,6 +47,7 @@ func parseArgs() Options {
 		HTTPPort:   envInt("MUNUMAIL_HTTP_PORT", 8687),
 		Host:       envStr("MUNUMAIL_HOST", "127.0.0.1"),
 		Max:        envInt("MUNUMAIL_MAX", 500),
+		DBPath:     envStr("MUNUMAIL_DB", ""),
 		AutoConfig: os.Getenv("MUNUMAIL_NO_CONFIG") == "",
 		AutoKill:   true,
 		AutoOpen:   os.Getenv("CI") == "",
@@ -79,6 +82,11 @@ func parseArgs() Options {
 					o.Max = n
 				}
 			}
+		case "--db":
+			if i+1 < len(args) {
+				i++
+				o.DBPath = args[i]
+			}
 		case "--no-config":
 			o.AutoConfig = false
 		case "--no-kill":
@@ -87,6 +95,8 @@ func parseArgs() Options {
 			o.AutoOpen = false
 		case "--background":
 			o.Background = true
+		case "--update":
+			o.Update = true
 		case "--install":
 			o.Install = true
 		case "--autostart":
@@ -94,18 +104,20 @@ func parseArgs() Options {
 		case "--remove-autostart":
 			o.RemoveAutostart = true
 		case "-h", "--help":
-			fmt.Println(`munumail [pilihan]
-  --smtp-port <n>     Port SMTP (lalai 2106)
-  --http-port <n>     Port UI web (lalai 8687)
-  --host <alamat>     Alamat bind (lalai 127.0.0.1; guna 0.0.0.0 untuk Docker/LAN)
-  --max <n>           Bilangan maksimum email disimpan (lalai 500)
-  --no-config         Langkau auto-config package.json dan .env projek
-  --no-kill           Langkau auto-kill mail relay pada port yang bertembung
-  --no-open           Jangan buka pelayar secara automatik
-  --background        Jalankan di belakang tabir tanpa tetingkap terminal
-  --install           Pasang munumail.exe ke <laragon>\bin\munumail & tambah ke PATH
-  --autostart         Pasang auto-run bila Laragon dibuka (Windows)
-  --remove-autostart  Buang auto-run Laragon (Windows)`)
+			fmt.Println(`munumail [options]
+  --smtp-port <n>     SMTP port (default 2106)
+  --http-port <n>     Web UI port (default 8687)
+  --host <address>    Bind address (default 127.0.0.1; use 0.0.0.0 for Docker/LAN)
+  --max <n>           Maximum stored emails (default 500)
+  --db <path>         SQLite database path (default user config dir)
+  --no-config         Skip auto-configuring project package.json and .env
+  --no-kill           Skip auto-killing conflicting mail relays on target ports
+  --no-open           Do not automatically open the browser
+  --background        Run silently in the background without a terminal window
+  --update            Download and install the latest release from GitHub
+  --install           Install munumail.exe to <laragon>\bin\munumail & add to PATH
+  --autostart         Add Laragon auto-run entry (Windows)
+  --remove-autostart  Remove Laragon auto-run entry (Windows)`)
 			os.Exit(0)
 		}
 	}
@@ -113,11 +125,16 @@ func parseArgs() Options {
 }
 
 func main() {
+	cleanupOldBinary()
 	o := parseArgs()
+
+	if o.Update {
+		handleUpdate()
+	}
 
 	if o.Background {
 		if err := spawnBackground(); err != nil {
-			fmt.Fprintf(os.Stderr, "Ralat memulakan mod background: %v\n", err)
+			fmt.Fprintf(os.Stderr, "Failed to start in background mode: %v\n", err)
 			os.Exit(1)
 		}
 		os.Exit(0)
@@ -143,7 +160,7 @@ func main() {
 
 	app, err := startServers(o)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Ralat memulakan munumail: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Failed to start munumail: %v\n", err)
 		os.Exit(1)
 	}
 
@@ -157,7 +174,7 @@ func main() {
 		uiURL = fmt.Sprintf("http://munumail:%d", o.HTTPPort)
 	}
 
-	fmt.Printf("\n  munumail sedia\n  SMTP  %s:%d\n  UI    http://%s:%d", o.Host, o.SMTPPort, hostDisplay, o.HTTPPort)
+	fmt.Printf("\n  munumail ready\n  SMTP  %s:%d\n  UI    http://%s:%d", o.Host, o.SMTPPort, hostDisplay, o.HTTPPort)
 	if hasHosts {
 		fmt.Printf("\n        http://munumail:%d", o.HTTPPort)
 	}
@@ -173,4 +190,5 @@ func main() {
 
 	_ = app.smtp.Close()
 	_ = app.http.Close()
+	_ = app.store.Close()
 }

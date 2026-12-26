@@ -50,7 +50,7 @@ func addToUserPath(dir string) {
 	ps := fmt.Sprintf(`$d='%s'; $p=[Environment]::GetEnvironmentVariable('Path','User'); if(-not $p){$p=''}; $parts=$p -split ';' | Where-Object {$_}; if($parts -notcontains $d){ [Environment]::SetEnvironmentVariable('Path', (($parts + $d) -join ';'), 'User'); Write-Output 'ADDED' }`, strings.ReplaceAll(dir, "'", "''"))
 	out, err := exec.Command("powershell", "-NoProfile", "-Command", ps).Output()
 	if err == nil && strings.Contains(string(out), "ADDED") {
-		fmt.Printf("  Auto-install: tambah %s ke User PATH\n", dir)
+		fmt.Printf("  Auto-install: added %s to User PATH\n", dir)
 	}
 }
 
@@ -80,7 +80,7 @@ func copyFile(src, dst string) error {
 func installToLaragon() (string, error) {
 	root := detectLaragonDir()
 	if root == "" {
-		return "", fmt.Errorf("Laragon tidak dikesan pada C:, D:, E:, atau F:")
+		return "", fmt.Errorf("Laragon not detected on C:, D:, E:, or F:")
 	}
 	targetDir := filepath.Join(root, "bin", "munumail")
 	targetExe := filepath.Join(targetDir, "munumail.exe")
@@ -101,7 +101,7 @@ func installToLaragon() (string, error) {
 		if err := copyFile(exeReal, targetExe); err != nil {
 			return "", err
 		}
-		fmt.Printf("  Auto-install: salin munumail.exe ke %s\n", targetExe)
+		fmt.Printf("  Auto-install: copied munumail.exe to %s\n", targetExe)
 	}
 	addToUserPath(targetDir)
 	return targetExe, nil
@@ -150,17 +150,17 @@ func setLaragonProcfileEntry(enable bool) {
 		}
 		exeDir := filepath.Dir(exePath)
 		exeName := filepath.Base(exePath)
-		lines = append(lines, fmt.Sprintf("Munumail : autorun %s --no-config --background PWD=%s", exeName, exeDir))
+		lines = append(lines, fmt.Sprintf("Munumail : autorun %s --no-config --background & exit PWD=%s", exeName, exeDir))
 	}
 
 	next := strings.Join(lines, eol) + eol
 	if next != raw {
 		if err := os.WriteFile(procfile, []byte(next), 0644); err == nil {
-			action := "buang"
+			action := "removed"
 			if enable {
-				action = "tambah"
+				action = "added"
 			}
-			fmt.Printf("  Auto-config: %s Munumail dalam Laragon Procfile (%s)\n", action, procfile)
+			fmt.Printf("  Auto-config: %s Munumail in Laragon Procfile (%s)\n", action, procfile)
 		}
 	}
 }
@@ -195,7 +195,7 @@ func disableLaragonMailRelays() {
 	if changed {
 		_ = os.WriteFile(procfile+".munumail.bak", rawBytes, 0644)
 		_ = os.WriteFile(procfile, []byte(strings.Join(outLines, eol)), 0644)
-		fmt.Printf("  Auto-config: disable mail relay lain dalam Laragon (%s)\n", procfile)
+		fmt.Printf("  Auto-config: disabled conflicting mail relays in Laragon (%s)\n", procfile)
 	}
 }
 
@@ -252,7 +252,7 @@ func autoConfig(o Options) {
 					scripts["mail"] = "munumail"
 					if out, err := json.MarshalIndent(pkg, "", "  "); err == nil {
 						if os.WriteFile(pkgPath, append(out, '\n'), 0644) == nil {
-							fmt.Println(`  Auto-config: tambah skrip "mail": "munumail" dalam package.json`)
+							fmt.Println(`  Auto-config: added "mail": "munumail" script to package.json`)
 						}
 					}
 				}
@@ -281,7 +281,7 @@ func autoConfig(o Options) {
 			}
 			if next != raw {
 				if os.WriteFile(envPath, []byte(next), 0644) == nil {
-					fmt.Printf("  Auto-config: kemas kini tetapan SMTP dalam .env (%s:%d)\n", smtpHost, o.SMTPPort)
+					fmt.Printf("  Auto-config: updated SMTP settings in .env (%s:%d)\n", smtpHost, o.SMTPPort)
 				}
 			}
 		}
@@ -297,7 +297,7 @@ func autoConfig(o Options) {
 			if os.MkdirAll(filepath.Dir(layoutPath), 0755) == nil {
 				if os.WriteFile(layoutPath, []byte(renderEmailLayout(isLaravel)), 0644) == nil {
 					rel, _ := filepath.Rel(cwd, layoutPath)
-					fmt.Printf("  Auto-config: cipta layout email moden di %s\n", rel)
+					fmt.Printf("  Auto-config: created modern email layout at %s\n", rel)
 				}
 			}
 		}
@@ -324,7 +324,7 @@ func autoConfig(o Options) {
 								dev[i] = cmd
 								if out, err := json.MarshalIndent(composer, "", "    "); err == nil {
 									if os.WriteFile(composerPath, append(out, '\n'), 0644) == nil {
-										fmt.Println(`  Auto-config: tambah auto-run "munumail" dalam composer.json (composer dev)`)
+										fmt.Println(`  Auto-config: added auto-run "munumail" to composer.json (composer dev)`)
 									}
 								}
 								break
@@ -352,9 +352,9 @@ func autoConfig(o Options) {
 			if err == nil {
 				_, _ = f.WriteString(prefix + "127.0.0.1 munumail" + eol)
 				_ = f.Close()
-				fmt.Println(`  Auto-config: tambah "127.0.0.1 munumail" dalam hosts`)
+				fmt.Println(`  Auto-config: added "127.0.0.1 munumail" to hosts`)
 			} else if os.IsPermission(err) {
-				fmt.Println(`  Nota: jalankan sekali sebagai Administrator untuk auto-tambah "127.0.0.1 munumail" ke hosts`)
+				fmt.Println(`  Note: run once as Administrator to auto-add "127.0.0.1 munumail" to hosts`)
 			}
 		}
 	}
@@ -408,7 +408,7 @@ func autoKillPorts(ports []int) int {
 	if runtime.GOOS == "windows" {
 		for _, exe := range mailRelays {
 			if exec.Command("taskkill", "/IM", exe, "/F").Run() == nil {
-				fmt.Printf("  Auto-kill: hentikan %s\n", exe)
+				fmt.Printf("  Auto-kill: stopped %s\n", exe)
 				killed++
 			}
 		}
@@ -429,7 +429,7 @@ func autoKillPorts(ports []int) int {
 				}
 			}
 			if err == nil {
-				fmt.Printf("  Auto-kill: hentikan mail relay pada port %d (PID %d)\n", port, pid)
+				fmt.Printf("  Auto-kill: stopped mail relay on port %d (PID %d)\n", port, pid)
 				killed++
 			}
 		}
@@ -452,38 +452,38 @@ func openBrowser(rawURL string) {
 
 func handleAutostart(o Options) {
 	if runtime.GOOS != "windows" {
-		fmt.Fprintln(os.Stderr, "  --autostart hanya disokong pada Windows (Laragon).")
+		fmt.Fprintln(os.Stderr, "  --autostart is only supported on Windows (Laragon).")
 		os.Exit(1)
 	}
 	vbsPath := filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "munumail-autostart.vbs")
 	_ = os.Remove(vbsPath)
 
 	if o.RemoveAutostart {
-		fmt.Println("  Auto-start Laragon telah dibuang.")
+		fmt.Println("  Laragon auto-start removed.")
 		setLaragonProcfileEntry(false)
 		os.Exit(0)
 	}
 	if _, err := installToLaragon(); err != nil {
-		fmt.Fprintf(os.Stderr, "  Amaran auto-install: %v\n", err)
+		fmt.Fprintf(os.Stderr, "  Auto-install warning: %v\n", err)
 	}
 	disableLaragonMailRelays()
 	setLaragonProcfileEntry(true)
-	fmt.Println("  Auto-start telah dipasang pada Laragon Procfile")
+	fmt.Println("  Auto-start installed in Laragon Procfile")
 	os.Exit(0)
 }
 
 func handleInstall() {
 	if runtime.GOOS != "windows" {
-		fmt.Fprintln(os.Stderr, "  --install hanya disokong pada Windows (Laragon).")
+		fmt.Fprintln(os.Stderr, "  --install is only supported on Windows (Laragon).")
 		os.Exit(1)
 	}
 	target, err := installToLaragon()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "  Ralat pemasangan: %v\n", err)
+		fmt.Fprintf(os.Stderr, "  Install error: %v\n", err)
 		os.Exit(1)
 	}
 	disableLaragonMailRelays()
 	setLaragonProcfileEntry(true)
-	fmt.Printf("  Pemasangan selesai: %s\n", target)
+	fmt.Printf("  Installation complete: %s\n", target)
 	os.Exit(0)
 }
