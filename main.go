@@ -17,6 +17,7 @@ type Options struct {
 	AutoConfig       bool
 	AutoKill         bool
 	AutoOpen         bool
+	Background       bool
 	Install          bool
 	InstallAutostart bool
 	RemoveAutostart  bool
@@ -84,6 +85,8 @@ func parseArgs() Options {
 			o.AutoKill = false
 		case "--no-open":
 			o.AutoOpen = false
+		case "--background":
+			o.Background = true
 		case "--install":
 			o.Install = true
 		case "--autostart":
@@ -99,6 +102,7 @@ func parseArgs() Options {
   --no-config         Langkau auto-config package.json dan .env projek
   --no-kill           Langkau auto-kill mail relay pada port yang bertembung
   --no-open           Jangan buka pelayar secara automatik
+  --background        Jalankan di belakang tabir tanpa tetingkap terminal
   --install           Pasang munumail.exe ke <laragon>\bin\munumail & tambah ke PATH
   --autostart         Pasang auto-run bila Laragon dibuka (Windows)
   --remove-autostart  Buang auto-run Laragon (Windows)`)
@@ -110,6 +114,14 @@ func parseArgs() Options {
 
 func main() {
 	o := parseArgs()
+
+	if o.Background {
+		if err := spawnBackground(); err != nil {
+			fmt.Fprintf(os.Stderr, "Ralat memulakan mod background: %v\n", err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 
 	if o.Install {
 		handleInstall()

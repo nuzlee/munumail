@@ -104,6 +104,7 @@ go build -ldflags="-s -w" -o munumail.exe .
 | `--no-config` | `MUNUMAIL_NO_CONFIG` | – | Skip auto-config |
 | `--no-kill` | – | – | Keep other mail relays |
 | `--no-open` | – | – | Don't open browser |
+| `--background` | – | – | Run silently in the background without keeping a terminal window open |
 | `--install` | – | – | Install `munumail.exe` to `<laragon>\bin\munumail`, add to `PATH` & Laragon `Procfile` (Windows) |
 | `--autostart` / `--remove-autostart` | – | – | Add / remove Laragon auto-run (Windows) |
 
