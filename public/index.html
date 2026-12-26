@@ -691,7 +691,7 @@ const baseFav=favLink?favLink.getAttribute('href'):'/assets/favicon.svg';
 let lastBadge=0;
 function updateTabBadge(n){
   lastBadge=n;
-  document.title=n>0?`${n>99?'99+':n} new mail · munumail`:'munumail';
+  document.title=n>0?`[${n>99?'99+':n}] new mail · munumail`:'munumail';
   if(favLink&&!n)favLink.href=baseFav;
 }
 
