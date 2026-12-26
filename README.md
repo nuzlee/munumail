@@ -75,6 +75,8 @@ pm2 start munumail --name munumail && pm2 save
 | `--no-config` | – | – | Skip auto-config · Langkau auto-config |
 | `--no-kill` | – | – | Skip auto-kill mail relay · Langkau auto-kill mail relay |
 | `--no-open` | – | – | Skip auto-open browser · Jangan buka pelayar automatik |
+| `--autostart` | – | – | Register Windows Startup auto-run · Daftar auto-run Windows Startup |
+| `--remove-autostart` | – | – | Remove Windows Startup auto-run · Buang auto-run Windows Startup |
 
 ---
 

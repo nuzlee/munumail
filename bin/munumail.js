@@ -13,6 +13,8 @@ const o = {
   autoConfig: true,
   autoKill: true,
   autoOpen: !env.CI,
+  autoStart: false,
+  removeAutoStart: false,
 };
 const a = process.argv.slice(2);
 for (let i = 0; i < a.length; i++) {
@@ -23,6 +25,8 @@ for (let i = 0; i < a.length; i++) {
   else if (a[i] === '--no-config') o.autoConfig = false;
   else if (a[i] === '--no-kill') o.autoKill = false;
   else if (a[i] === '--no-open') o.autoOpen = false;
+  else if (a[i] === '--autostart') o.autoStart = true;
+  else if (a[i] === '--remove-autostart') o.removeAutoStart = true;
   else if (a[i] === '-h' || a[i] === '--help') {
     console.log(`munumail [pilihan]
   --smtp-port <n>   Port SMTP (lalai 1025)
@@ -31,7 +35,9 @@ for (let i = 0; i < a.length; i++) {
   --max <n>         Bilangan maksimum email disimpan (lalai 500)
   --no-config       Langkau auto-config package.json dan .env projek
   --no-kill         Langkau auto-kill mail relay pada port yang bertembung
-  --no-open         Jangan buka pelayar secara automatik`);
+  --no-open         Jangan buka pelayar secara automatik
+  --autostart       Daftar auto-run pada Windows Startup (tanpa perlu taip npx munumail)
+  --remove-autostart Buang auto-run daripada Windows Startup`);
     process.exit(0);
   }
 }
@@ -200,7 +206,48 @@ function openBrowser(url) {
   } catch {}
 }
 
+function getStartupVbsPath() {
+  if (process.platform !== 'win32' || !process.env.APPDATA) return null;
+  return path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'munumail.vbs');
+}
+
+function installAutoStart() {
+  const vbsPath = getStartupVbsPath();
+  if (!vbsPath) return;
+  try {
+    const scriptPath = path.resolve(__filename).replace(/"/g, '""');
+    const nodePath = process.execPath.replace(/"/g, '""');
+    const vbs = `Set WshShell = CreateObject("WScript.Shell")\r\nWshShell.Run """${nodePath}"" ""${scriptPath}"" --no-config", 0, False\r\n`;
+    fs.mkdirSync(path.dirname(vbsPath), { recursive: true });
+    fs.writeFileSync(vbsPath, vbs, 'utf8');
+    console.log(`  Auto-start: didaftarkan di Windows Startup (${vbsPath})`);
+  } catch (e) {
+    console.error('  Gagal mendaftar auto-start:', e.message);
+  }
+}
+
+function removeAutoStart() {
+  const vbsPath = getStartupVbsPath();
+  if (!vbsPath) return;
+  try {
+    if (fs.existsSync(vbsPath)) {
+      fs.unlinkSync(vbsPath);
+      console.log('  Auto-start: dibuang daripada Windows Startup');
+    } else {
+      console.log('  Auto-start: tiada entri dijumpai');
+    }
+  } catch (e) {
+    console.error('  Gagal membuang auto-start:', e.message);
+  }
+}
+
+if (o.removeAutoStart) {
+  removeAutoStart();
+  process.exit(0);
+}
+
 if (o.autoConfig) autoConfig();
+if (o.autoStart) installAutoStart();
 const killed = o.autoKill ? autoKillPorts([o.smtpPort, o.httpPort]) : 0;
 
 (killed ? new Promise((r) => setTimeout(r, 300)) : Promise.resolve())
