@@ -17,6 +17,11 @@ Tangkap, pratonton dan urus e-mel daripada aplikasi anda semasa pembangunan, tan
 | English | Bahasa Melayu |
 |---|---|
 | **Modern Web UI** – clean, responsive inbox | **Web UI Moden** – peti masuk kemas dan responsif |
+| **Live Status** – Live/Offline indicator and unread counter | **Status Langsung** – penunjuk Live/Offline dan kiraan mesej baharu |
+| **Responsive Preview** – Desktop / Tablet / Mobile widths | **Pratonton Responsif** – lebar Desktop / Tablet / Mobile |
+| **Quick Copy** – copy subject, plain text or headers | **Salin Pantas** – salin subjek, teks biasa atau headers |
+| **Keyboard Shortcuts** – `/` to search, `Esc` to clear | **Pintasan Papan Kekunci** – `/` untuk cari, `Esc` untuk kosongkan |
+| **Light / Dark Theme** – remembered across sessions | **Tema Terang / Gelap** – pilihan disimpan |
 | **Auto-Config** – updates SMTP settings in `.env` | **Auto-Config** – kemas kini tetapan SMTP dalam `.env` |
 | **Laravel Ready** – auto-runs with `composer dev` (Laravel 11+) | **Sedia untuk Laravel** – auto-run melalui `composer dev` (Laravel 11+) |
 | **Real-Time** – live updates via Server-Sent Events | **Masa Nyata** – kemas kini langsung melalui SSE |
