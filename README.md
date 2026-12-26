@@ -41,8 +41,10 @@ MunuMail will automatically · MunuMail akan secara automatik:
 
 1. Set SMTP in `.env` to `127.0.0.1:1025` · Tetapkan SMTP dalam `.env` kepada `127.0.0.1:1025`
 2. Add auto-run to `composer dev` (Laravel 11+) · Tambah auto-run pada `composer dev` (Laravel 11+)
+3. Add `127.0.0.1 munumail` to `hosts` (run once as Administrator) · Tambah `127.0.0.1 munumail` ke `hosts` (jalankan sekali sebagai Administrator)
+4. Add auto-run to Laragon `Procfile` (if Laragon is installed) · Tambah auto-run pada `Procfile` Laragon (jika Laragon dipasang)
 
-🌐 **Web UI:** http://127.0.0.1:8025
+🌐 **Web UI:** http://127.0.0.1:8025 · http://munumail:8025
 
 Skip auto-config · Langkau konfigurasi automatik:
 

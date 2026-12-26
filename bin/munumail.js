@@ -109,6 +109,43 @@ function autoConfig() {
       }
     }
   } catch {}
+  try {
+    const hostsPath = process.platform === 'win32'
+      ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'drivers', 'etc', 'hosts')
+      : '/etc/hosts';
+    if (fs.existsSync(hostsPath)) {
+      const hosts = fs.readFileSync(hostsPath, 'utf8');
+      if (!/^\s*127\.0\.0\.1\s+.*\bmunumail\b/m.test(hosts)) {
+        try {
+          const eol = process.platform === 'win32' ? '\r\n' : '\n';
+          const prefix = hosts.endsWith('\n') ? '' : eol;
+          fs.appendFileSync(hostsPath, `${prefix}127.0.0.1 munumail${eol}`, 'utf8');
+          console.log('  Auto-config: tambah "127.0.0.1 munumail" dalam hosts');
+        } catch (e) {
+          if (e.code === 'EACCES' || e.code === 'EPERM') {
+            console.log('  Nota: jalankan sekali sebagai Administrator untuk auto-tambah "127.0.0.1 munumail" ke hosts');
+          }
+        }
+      }
+    }
+  } catch {}
+  try {
+    if (process.platform === 'win32') {
+      for (const drive of ['C:', 'D:', 'E:']) {
+        const laragonDir = path.join(drive, 'laragon', 'bin', 'laragon');
+        if (fs.existsSync(laragonDir)) {
+          const procfile = path.join(laragonDir, 'Procfile');
+          const content = fs.existsSync(procfile) ? fs.readFileSync(procfile, 'utf8') : '';
+          if (!/^munumail:/m.test(content)) {
+            const prefix = content && !content.endsWith('\n') ? '\r\n' : '';
+            fs.appendFileSync(procfile, `${prefix}munumail: npx -y github:nuzlee/munumail\r\n`, 'utf8');
+            console.log(`  Auto-config: tambah auto-run dalam Laragon (${procfile})`);
+          }
+          break;
+        }
+      }
+    }
+  } catch {}
 }
 
 function getPortPids(port) {
@@ -158,8 +195,16 @@ const killed = o.autoKill ? autoKillPorts([o.smtpPort, o.httpPort]) : 0;
 (killed ? new Promise((r) => setTimeout(r, 300)) : Promise.resolve())
   .then(() => start(o))
   .then(() => {
-  console.log(`\n  munumail sedia\n  SMTP  ${o.host}:${o.smtpPort}\n  UI    http://${o.host === '0.0.0.0' ? 'localhost' : o.host}:${o.httpPort}\n`);
-}).catch((e) => {
+    const hostDisplay = o.host === '0.0.0.0' ? 'localhost' : o.host;
+    let hasHostsEntry = false;
+    try {
+      const hostsPath = process.platform === 'win32'
+        ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'drivers', 'etc', 'hosts')
+        : '/etc/hosts';
+      hasHostsEntry = fs.existsSync(hostsPath) && /^\s*127\.0\.0\.1\s+.*\bmunumail\b/m.test(fs.readFileSync(hostsPath, 'utf8'));
+    } catch {}
+    console.log(`\n  munumail sedia\n  SMTP  ${o.host}:${o.smtpPort}\n  UI    http://${hostDisplay}:${o.httpPort}${hasHostsEntry ? `\n        http://munumail:${o.httpPort}` : ''}\n`);
+  }).catch((e) => {
   if (e.code === 'EADDRINUSE') console.error(`Port ${e.port} sedang digunakan (Mailpit masih hidup?). Matikannya atau guna --smtp-port / --http-port.`);
   else console.error(e);
   process.exit(1);
