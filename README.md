@@ -54,11 +54,8 @@ npm install -g https://github.com/nuzlee/munumail/tarball/main && munumail --aut
 ```
 
 - Starts automatically with your stack, frees ports `1025` & `8025` and opens the Web UI. Bermula bersama stack anda, membebaskan port `1025` & `8025` dan membuka Web UI.
-- On Laragon, adds MunuMail to `usr\Procfile` and comments out Mailpit (backup: `Procfile.munumail.bak`). Restart Laragon afterwards. Pada Laragon, MunuMail ditambah ke `usr\Procfile` dan Mailpit dikomen (sandaran: `Procfile.munumail.bak`). Mulakan semula Laragon.
-- Does not modify project files automatically. To **auto-config** `.env`, `composer dev`, and install the email layout for any project you open, run `munumail` once inside that project folder (no reinstall needed). · Tidak mengubah fail projek secara automatik. Untuk **auto-aktif config** `.env`, `composer dev`, dan pasang layout e-mel bagi mana-mana projek yang dibuka, jalankan `munumail` sekali di dalam folder projek tersebut (tidak perlu pasang semula).
-  ```bash
-  cd path/to/your-project && munumail
-  ```
+- On Laragon, adds MunuMail to `usr\Procfile` and comments out active mail relays using ports `1025` & `8025` (backup: `Procfile.munumail.bak`). Restart Laragon afterwards. · Pada Laragon, MunuMail ditambah ke `usr\Procfile` dan semua mail relay aktif yang menggunakan port `1025` & `8025` dikomen (sandaran: `Procfile.munumail.bak`). Mulakan semula Laragon.
+- Does not modify project files automatically. To enable `.env` auto-config and auto-install the email layout for a specific project, run `cd <project-folder> && munumail` once (it will create `resources/views/emails/layout.blade.php` for Laravel or `emails/layout.html`). · Tidak mengubah fail projek secara automatik. Untuk aktifkan auto-config `.env` dan pasang layout e-mel pada sesuatu projek, jalankan `cd <folder-projek> && munumail` sekali (ia akan mencipta `resources/views/emails/layout.blade.php` untuk Laravel atau `emails/layout.html`).
 - Remove · Buang: `munumail --remove-autostart`
 - Use the tarball URL on Windows; `github:` installs may leave an empty folder. Guna URL tarball pada Windows; pemasangan `github:` boleh meninggalkan folder kosong.
 
