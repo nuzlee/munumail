@@ -8,7 +8,7 @@ Tangkap, pratonton dan urus e-mel daripada aplikasi anda semasa pembangunan, tan
 > Easy Setup · Auto-Config · Modern UI · Privacy First
 > Mudah Dipasang · Konfigurasi Automatik · UI Moden · Privasi Diutamakan
 
-![MunuMail Web UI](docs/preview.png)
+![MunuMail Web UI](docs/preview.gif)
 
 ---
 
@@ -21,7 +21,7 @@ Tangkap, pratonton dan urus e-mel daripada aplikasi anda semasa pembangunan, tan
 | **Laravel Ready** – auto-runs with `composer dev` (Laravel 11+) | **Sedia untuk Laravel** – auto-run melalui `composer dev` (Laravel 11+) |
 | **Real-Time** – live updates via Server-Sent Events | **Masa Nyata** – kemas kini langsung melalui SSE |
 | **Lightweight** – in-memory storage, no database | **Ringan** – simpanan dalam RAM, tanpa pangkalan data |
-| **Offline Ready** – Poppins and AnimateIcons bundled | **Sedia Luar Talian** – Poppins dan AnimateIcons disertakan |
+| **Offline Ready** – works 100% offline with bundled assets | **Sedia Luar Talian** – berfungsi 100% tanpa internet |
 | **Privacy First** – no analytics or tracking | **Privasi Diutamakan** – tiada analitik atau penjejakan |
 
 ---
