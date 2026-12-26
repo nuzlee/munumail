@@ -3,7 +3,6 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execSync, execFileSync, spawn } = require('child_process');
-const { start } = require('../src/server');
 const { renderEmailLayout } = require('../src/email-layout');
 const env = process.env;
 const o = {
@@ -257,7 +256,8 @@ function handleAutostart() {
 
 if (o.postinstall) {
   try {
-    if (process.platform === 'win32' && env.npm_config_global === 'true' && !env.CI) {
+    const inTempCache = /_cacache|git-clone/i.test(__filename);
+    if (!inTempCache && process.platform === 'win32' && env.npm_config_global === 'true' && !env.CI) {
       handleAutostart();
     }
   } catch {}
@@ -304,7 +304,7 @@ if (o.watch) {
   const killed = o.autoKill ? autoKillPorts([o.smtpPort, o.httpPort]) : 0;
 
   (killed ? new Promise((r) => setTimeout(r, 300)) : Promise.resolve())
-    .then(() => start(o))
+    .then(() => require('../src/server').start(o))
     .then(() => {
       const hostDisplay = o.host === '0.0.0.0' ? 'localhost' : o.host;
       let hasHostsEntry = false;
