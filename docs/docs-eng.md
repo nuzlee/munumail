@@ -143,6 +143,9 @@ Running `munumail` inside a project directory automatically configures SMTP (`12
 | `--update` | – | – | Download and install latest GitHub release |
 | `--install` | – | – | Install to Laragon & add to `PATH` (Windows) |
 | `--autostart` / `--remove-autostart` | – | – | Add / remove Laragon auto-run (Windows) |
+| `--list-relays` | – | – | Auto-detect and list all local mail relays & status |
+| `--disable-relays` | – | – | Disable detected mail relays (Laragon `Procfile` + stop processes) |
+| `--enable-relays` | – | – | Re-enable previously disabled mail relays in Laragon `Procfile` |
 
 ---
 

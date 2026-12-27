@@ -30,6 +30,9 @@ type Options struct {
 	Install          bool
 	InstallAutostart bool
 	RemoveAutostart  bool
+	ListRelays       bool
+	DisableRelays    bool
+	EnableRelays     bool
 }
 
 func envInt(key string, fallback int) int {
@@ -148,6 +151,12 @@ func parseArgs() Options {
 			o.InstallAutostart = true
 		case "--remove-autostart":
 			o.RemoveAutostart = true
+		case "--list-relays":
+			o.ListRelays = true
+		case "--disable-relays":
+			o.DisableRelays = true
+		case "--enable-relays":
+			o.EnableRelays = true
 		case "-h", "--help":
 			fmt.Println(`munumail [options]
   --smtp-port <n>     SMTP port (default 2106)
@@ -169,7 +178,10 @@ func parseArgs() Options {
   --update            Download and install the latest release from GitHub
   --install           Install munumail.exe to <laragon>\bin\munumail & add to PATH
   --autostart         Add Laragon auto-run entry (Windows)
-  --remove-autostart  Remove Laragon auto-run entry (Windows)`)
+  --remove-autostart  Remove Laragon auto-run entry (Windows)
+  --list-relays       Auto-detect and list all local mail relays & status
+  --disable-relays    Disable detected mail relays (Laragon Procfile + stop processes)
+  --enable-relays     Re-enable previously disabled mail relays in Laragon Procfile`)
 			os.Exit(0)
 		}
 	}
@@ -198,6 +210,10 @@ func main() {
 
 	if o.InstallAutostart || o.RemoveAutostart {
 		handleAutostart(o)
+	}
+
+	if o.ListRelays || o.DisableRelays || o.EnableRelays {
+		handleRelays(o)
 	}
 
 	if o.AutoConfig {

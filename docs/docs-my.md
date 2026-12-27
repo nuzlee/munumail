@@ -143,6 +143,9 @@ Menjalankan `munumail` di dalam direktori projek akan mengkonfigurasi SMTP secar
 | `--update` | – | – | Muat turun dan pasang keluaran GitHub terkini |
 | `--install` | – | – | Pasang ke Laragon & tambah ke `PATH` (Windows) |
 | `--autostart` / `--remove-autostart` | – | – | Tambah / buang auto-jalan Laragon (Windows) |
+| `--list-relays` | – | – | Kesan & senaraikan semua mail relay tempatan beserta status |
+| `--disable-relays` | – | – | Matikan mail relay yang dikesan (`Procfile` Laragon + hentikan proses) |
+| `--enable-relays` | – | – | Aktifkan semula mail relay yang pernah dimatikan dalam `Procfile` Laragon |
 
 ---
 
