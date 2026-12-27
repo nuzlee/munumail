@@ -6,7 +6,7 @@ Capture, preview and manage emails during development, with no real mail server 
 
 🌐 **English** · [Bahasa Melayu](readme-my.md)
 
-![MunuMail Web UI](docs/preview.gif?v=2)
+![MunuMail Web UI](docs/preview.gif?v=3)
 
 ## ✨ Features
 
