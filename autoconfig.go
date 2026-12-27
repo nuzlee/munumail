@@ -157,6 +157,120 @@ func setLaragonMailRelaysEnabled(enable bool) int {
 	return changed
 }
 
+func toggleProcfileLine(targetLine string, enable bool) bool {
+	procfile := laragonProcfilePath()
+	if procfile == "" {
+		return false
+	}
+	rawBytes, err := os.ReadFile(procfile)
+	if err != nil {
+		return false
+	}
+	raw := string(rawBytes)
+	eol := "\n"
+	if strings.Contains(raw, "\r\n") {
+		eol = "\r\n"
+	}
+	reDisabled := regexp.MustCompile(`(?i)^\s*;\s*(.*?)\s*;\s*disabled by munumail\s*$`)
+	inLines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
+	outLines := make([]string, len(inLines))
+	changed := false
+
+	for i, line := range inLines {
+		if strings.TrimSpace(line) == strings.TrimSpace(targetLine) {
+			if enable {
+				if m := reDisabled.FindStringSubmatch(line); len(m) > 1 {
+					outLines[i] = strings.TrimSpace(m[1])
+					changed = true
+					continue
+				}
+			} else {
+				if !strings.HasPrefix(strings.TrimSpace(line), ";") {
+					outLines[i] = "; " + strings.TrimSpace(line) + "  ; disabled by munumail"
+					changed = true
+					continue
+				}
+			}
+		}
+		outLines[i] = line
+	}
+	if changed {
+		if !enable && !fileExists(procfile+".munumail.bak") {
+			_ = os.WriteFile(procfile+".munumail.bak", rawBytes, 0644)
+		}
+		_ = os.WriteFile(procfile, []byte(strings.Join(outLines, eol)), 0644)
+	}
+	return changed
+}
+
+func uniqueRelayNames(relays []DetectedRelay) []string {
+	seen := map[string]struct{}{}
+	var names []string
+	for _, r := range relays {
+		if _, ok := seen[r.Name]; !ok {
+			seen[r.Name] = struct{}{}
+			names = append(names, r.Name)
+		}
+	}
+	return names
+}
+
+func setRelayEnabledByName(targetName string, enable bool) int {
+	changed := 0
+	if procfile := laragonProcfilePath(); procfile != "" {
+		if rawBytes, err := os.ReadFile(procfile); err == nil {
+			raw := string(rawBytes)
+			eol := "\n"
+			if strings.Contains(raw, "\r\n") {
+				eol = "\r\n"
+			}
+			reActive := regexp.MustCompile(`(?i)^\s*` + regexp.QuoteMeta(targetName) + `(\.exe|\s+admin)?\s*:`)
+			reDisabled := regexp.MustCompile(`(?i)^\s*;\s*(` + regexp.QuoteMeta(targetName) + `(?:\.exe|\s+admin)?\s*:.*?)\s*;\s*disabled by munumail\s*$`)
+			inLines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
+			outLines := make([]string, len(inLines))
+
+			for i, line := range inLines {
+				if enable {
+					if m := reDisabled.FindStringSubmatch(line); len(m) > 1 {
+						outLines[i] = strings.TrimSpace(m[1])
+						changed++
+						continue
+					}
+				} else {
+					if reActive.MatchString(line) {
+						outLines[i] = "; " + strings.TrimSpace(line) + "  ; disabled by munumail"
+						changed++
+						continue
+					}
+				}
+				outLines[i] = line
+			}
+			if changed > 0 {
+				if !enable && !fileExists(procfile+".munumail.bak") {
+					_ = os.WriteFile(procfile+".munumail.bak", rawBytes, 0644)
+				}
+				_ = os.WriteFile(procfile, []byte(strings.Join(outLines, eol)), 0644)
+			}
+		}
+	}
+
+	if !enable {
+		if runtime.GOOS == "windows" {
+			exe := targetName + ".exe"
+			if exec.Command("taskkill", "/IM", exe, "/F").Run() == nil {
+				fmt.Printf("  ✔ Stopped running process: %s\n", exe)
+				changed++
+			}
+		} else {
+			if exec.Command("pkill", "-x", targetName).Run() == nil {
+				fmt.Printf("  ✔ Stopped running process: %s\n", targetName)
+				changed++
+			}
+		}
+	}
+	return changed
+}
+
 func handleRelays(o Options) {
 	if o.ListRelays {
 		relays := detectMailRelays()
@@ -201,24 +315,37 @@ func handleRelays(o Options) {
 		}
 		fmt.Println()
 		fmt.Println("    " + strings.Repeat("─", 76))
-		fmt.Print("    [Enter] Exit    [d] Disable others    [e] Enable others\n    › ")
+		fmt.Print("    [d] Disable relay    [e] Enable relay    [Enter] Exit\n    › ")
 		reader := bufio.NewReader(os.Stdin)
 		ans, _ := reader.ReadString('\n')
-		switch strings.ToLower(strings.TrimSpace(ans)) {
-		case "d", "disable":
-			n := setLaragonMailRelaysEnabled(false)
-			fmt.Printf("\n  ✔ Disabled %d conflicting mail relay entry(ies) in Laragon Procfile.\n", n)
-			if runtime.GOOS == "windows" {
-				for _, exe := range mailRelays {
-					if exec.Command("taskkill", "/IM", exe, "/F").Run() == nil {
-						fmt.Printf("  ✔ Stopped running process: %s\n", exe)
-					}
-				}
+		action := strings.ToLower(strings.TrimSpace(ans))
+
+		if action == "d" || action == "disable" || action == "e" || action == "enable" {
+			enable := action == "e" || action == "enable"
+			names := uniqueRelayNames(relays)
+			label := "disable"
+			if enable {
+				label = "enable"
 			}
-		case "e", "enable":
-			n := setLaragonMailRelaysEnabled(true)
-			fmt.Printf("\n  ✔ Re-enabled %d conflicting mail relay entry(ies) in Laragon Procfile.\n", n)
-		default:
+			fmt.Printf("\n    Select relay to %s:\n", label)
+			for i, name := range names {
+				fmt.Printf("      %d. %s\n", i+1, name)
+			}
+			fmt.Print("    › ")
+			pick, _ := reader.ReadString('\n')
+			idx, err := strconv.Atoi(strings.TrimSpace(pick))
+			if err != nil || idx < 1 || idx > len(names) {
+				fmt.Println("\n  No changes made.")
+			} else {
+				target := names[idx-1]
+				n := setRelayEnabledByName(target, enable)
+				verb := "Disabled"
+				if enable {
+					verb = "Re-enabled"
+				}
+				fmt.Printf("\n  ✔ %s %s (%d item(s) updated).\n", verb, target, n)
+			}
+		} else {
 			fmt.Println("\n  No changes made.")
 		}
 		fmt.Println()
