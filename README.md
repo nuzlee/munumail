@@ -4,7 +4,7 @@
 
 Capture, preview, test, and manage emails during development — no real mail server or runtime dependencies needed.
 
-🌐 **English** · [Bahasa Melayu](readme-my.md) · [Full Documentation](docs.md)
+🌐 **English** · [Bahasa Melayu](readme-my.md) · [Docs (EN)](docs/docs-eng.md) · [Docs (MY)](docs/docs-my.md)
 
 ![MunuMail Web UI](docs/preview.gif?v=3)
 
@@ -38,7 +38,7 @@ docker compose up -d
 
 ## 📖 Documentation
 
-See **[docs.md](docs.md)** for full CLI flags, environment variables, REST API endpoints, SMTP/POP3/TLS setup, auto-config details, and Docker usage.
+See **[docs/docs-eng.md](docs/docs-eng.md)** (English) or **[docs/docs-my.md](docs/docs-my.md)** (Bahasa Melayu) for full CLI flags, environment variables, REST API endpoints, SMTP/POP3/TLS setup, auto-config details, and Docker usage.
 
 ---
 
