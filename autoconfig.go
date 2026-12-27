@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -185,22 +186,41 @@ func disableLaragonMailRelays() {
 	}
 
 	reRelay := regexp.MustCompile(`(?i)^\s*(mailpit|mailhog|mailcatcher)(\.exe|\s+admin)?\s*:`)
-	changed := false
+	var matchedLines []string
 	inLines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
+	for _, line := range inLines {
+		if reRelay.MatchString(line) {
+			matchedLines = append(matchedLines, strings.TrimSpace(line))
+		}
+	}
+	if len(matchedLines) == 0 {
+		return
+	}
+
+	fmt.Printf("  Auto-config: found conflicting mail relay(s) in Laragon (%s):\n", procfile)
+	for _, ml := range matchedLines {
+		fmt.Printf("    - %s\n", ml)
+	}
+	fmt.Print("  Disable these mail relays? [Enter = yes, type 'no' to skip]: ")
+	reader := bufio.NewReader(os.Stdin)
+	answer, _ := reader.ReadString('\n')
+	answer = strings.ToLower(strings.TrimSpace(answer))
+	if answer == "no" || answer == "n" {
+		fmt.Println("  Auto-config: skipped disabling conflicting mail relays.")
+		return
+	}
+
 	outLines := make([]string, len(inLines))
 	for i, line := range inLines {
 		if reRelay.MatchString(line) {
-			changed = true
 			outLines[i] = "; " + strings.TrimSpace(line) + "  ; disabled by munumail"
 		} else {
 			outLines[i] = line
 		}
 	}
-	if changed {
-		_ = os.WriteFile(procfile+".munumail.bak", rawBytes, 0644)
-		_ = os.WriteFile(procfile, []byte(strings.Join(outLines, eol)), 0644)
-		fmt.Printf("  Auto-config: disabled conflicting mail relays in Laragon (%s)\n", procfile)
-	}
+	_ = os.WriteFile(procfile+".munumail.bak", rawBytes, 0644)
+	_ = os.WriteFile(procfile, []byte(strings.Join(outLines, eol)), 0644)
+	fmt.Printf("  Auto-config: disabled conflicting mail relays in Laragon (%s)\n", procfile)
 }
 
 func hostsFilePath() string {
@@ -226,6 +246,202 @@ func hasHostsEntry() bool {
 func fileExists(p string) bool {
 	_, err := os.Stat(p)
 	return err == nil
+}
+
+func updateEnvSMTP(envPath, smtpHost string, smtpPort int) bool {
+	b, err := os.ReadFile(envPath)
+	if err != nil {
+		return false
+	}
+	raw := string(b)
+	portStr := strconv.Itoa(smtpPort)
+	dsn := fmt.Sprintf("smtp://%s:%s", smtpHost, portStr)
+
+	updates := [][2]string{
+		// Laravel / PHP
+		{"MAIL_MAILER", "smtp"},
+		{"MAIL_HOST", smtpHost},
+		{"MAIL_PORT", portStr},
+		{"MAIL_USERNAME", "null"},
+		{"MAIL_PASSWORD", "null"},
+		{"MAIL_ENCRYPTION", "null"},
+		// Symfony / Mailer DSN
+		{"MAILER_DSN", dsn},
+		// Node.js / Express / NestJS / Nodemailer / Generic
+		{"SMTP_HOST", smtpHost},
+		{"SMTP_PORT", portStr},
+		{"SMTP_USER", ""},
+		{"SMTP_USERNAME", ""},
+		{"SMTP_PASS", ""},
+		{"SMTP_PASSWORD", ""},
+		{"SMTP_SECURE", "false"},
+		{"SMTP_ADDRESS", smtpHost},
+		{"SMTP_USER_NAME", ""},
+		{"SMTP_AUTHENTICATION", ""},
+		{"SMTP_ENABLE_STARTTLS_AUTO", "false"},
+		// NextAuth / Auth.js
+		{"EMAIL_SERVER", dsn},
+		{"EMAIL_SERVER_HOST", smtpHost},
+		{"EMAIL_SERVER_PORT", portStr},
+		// Django / Python
+		{"EMAIL_HOST", smtpHost},
+		{"EMAIL_PORT", portStr},
+		{"EMAIL_HOST_USER", ""},
+		{"EMAIL_HOST_PASSWORD", ""},
+		{"EMAIL_USE_TLS", "False"},
+		{"EMAIL_USE_SSL", "False"},
+		// Spring Boot / Java
+		{"SPRING_MAIL_HOST", smtpHost},
+		{"SPRING_MAIL_PORT", portStr},
+		{"SPRING_MAIL_USERNAME", ""},
+		{"SPRING_MAIL_PASSWORD", ""},
+		{"SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH", "false"},
+		{"SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE", "false"},
+	}
+
+	next := raw
+	matched := false
+	for _, kv := range updates {
+		re := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(kv[0]) + `=.*$`)
+		if re.MatchString(next) {
+			matched = true
+			next = re.ReplaceAllString(next, kv[0]+"="+kv[1])
+		}
+	}
+	if matched && next != raw {
+		if os.WriteFile(envPath, []byte(next), 0644) == nil {
+			fmt.Printf("  Auto-config: updated SMTP settings in %s (%s:%d)\n", filepath.Base(envPath), smtpHost, smtpPort)
+			return true
+		}
+	}
+	return false
+}
+
+func updateSpringProperties(propPath, smtpHost string, smtpPort int) bool {
+	b, err := os.ReadFile(propPath)
+	if err != nil {
+		return false
+	}
+	raw := string(b)
+	portStr := strconv.Itoa(smtpPort)
+	updates := [][2]string{
+		{"spring.mail.host", smtpHost},
+		{"spring.mail.port", portStr},
+		{"spring.mail.username", ""},
+		{"spring.mail.password", ""},
+		{"spring.mail.properties.mail.smtp.auth", "false"},
+		{"spring.mail.properties.mail.smtp.starttls.enable", "false"},
+	}
+	next := raw
+	matched := false
+	for _, kv := range updates {
+		re := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(kv[0]) + `\s*=.*$`)
+		if re.MatchString(next) {
+			matched = true
+			next = re.ReplaceAllString(next, kv[0]+"="+kv[1])
+		}
+	}
+	if matched && next != raw {
+		if os.WriteFile(propPath, []byte(next), 0644) == nil {
+			fmt.Printf("  Auto-config: updated Spring Boot mail settings in %s (%s:%d)\n", filepath.Base(propPath), smtpHost, smtpPort)
+			return true
+		}
+	}
+	return false
+}
+
+func updateINIKey(path, label string, updates [][2]string) bool {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+	raw := string(b)
+	next := raw
+	matched := false
+	for _, kv := range updates {
+		re := regexp.MustCompile(`(?m)^(\s*;?\s*)` + regexp.QuoteMeta(kv[0]) + `\s*=.*$`)
+		if re.MatchString(next) {
+			matched = true
+			next = re.ReplaceAllString(next, kv[0]+"="+kv[1])
+		}
+	}
+	if matched && next != raw {
+		if !fileExists(path + ".munumail.bak") {
+			_ = os.WriteFile(path+".munumail.bak", b, 0644)
+		}
+		if os.WriteFile(path, []byte(next), 0644) == nil {
+			fmt.Printf("  Auto-config: updated %s (%s)\n", label, path)
+			return true
+		}
+	}
+	return false
+}
+
+func detectXAMPPDir() string {
+	if runtime.GOOS != "windows" {
+		return ""
+	}
+	if envRoot := os.Getenv("XAMPP_ROOT"); envRoot != "" && fileExists(envRoot) {
+		return envRoot
+	}
+	for _, drive := range []string{`C:\`, `D:\`, `E:\`, `F:\`} {
+		p := filepath.Join(drive, "xampp")
+		if fileExists(p) {
+			return p
+		}
+	}
+	return ""
+}
+
+func autoConfigXAMPP(smtpHost string, smtpPort int) {
+	root := detectXAMPPDir()
+	if root == "" {
+		return
+	}
+	portStr := strconv.Itoa(smtpPort)
+	updateINIKey(filepath.Join(root, "php", "php.ini"), "XAMPP php.ini", [][2]string{
+		{"SMTP", smtpHost},
+		{"smtp_port", portStr},
+	})
+	updateINIKey(filepath.Join(root, "sendmail", "sendmail.ini"), "XAMPP sendmail.ini", [][2]string{
+		{"smtp_server", smtpHost},
+		{"smtp_port", portStr},
+		{"auth_username", ""},
+		{"auth_password", ""},
+	})
+}
+
+func detectDevBoxProDir() string {
+	if envRoot := os.Getenv("DEVBOX_ROOT"); envRoot != "" && fileExists(envRoot) {
+		return envRoot
+	}
+	var candidates []string
+	if runtime.GOOS == "windows" {
+		for _, drive := range []string{`C:\`, `D:\`, `E:\`, `F:\`} {
+			candidates = append(candidates, filepath.Join(drive, "devbox"), filepath.Join(drive, "DevBoxPro"))
+		}
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		candidates = append(candidates, filepath.Join(home, "devbox"), filepath.Join(home, "DevBoxPro"))
+	}
+	for _, p := range candidates {
+		if fileExists(p) {
+			return p
+		}
+	}
+	return ""
+}
+
+func autoConfigDevBoxPro(smtpHost string, smtpPort int) {
+	root := detectDevBoxProDir()
+	if root == "" {
+		return
+	}
+	updateEnvSMTP(filepath.Join(root, ".env"), smtpHost, smtpPort)
+	updateINIKey(filepath.Join(root, "php", "php.ini"), "DevBox Pro php.ini", [][2]string{
+		{"SMTP", smtpHost},
+		{"smtp_port", strconv.Itoa(smtpPort)},
+	})
 }
 
 func autoConfig(o Options) {
@@ -264,31 +480,15 @@ func autoConfig(o Options) {
 		}
 	}
 
-	envPath := filepath.Join(cwd, ".env")
-	if b, err := os.ReadFile(envPath); err == nil {
-		raw := string(b)
-		if regexp.MustCompile(`(?m)^MAIL_(MAILER|HOST)=`).MatchString(raw) {
-			updates := [][2]string{
-				{"MAIL_MAILER", "smtp"},
-				{"MAIL_HOST", smtpHost},
-				{"MAIL_PORT", strconv.Itoa(o.SMTPPort)},
-				{"MAIL_USERNAME", "null"},
-				{"MAIL_PASSWORD", "null"},
-				{"MAIL_ENCRYPTION", "null"},
-			}
-			next := raw
-			for _, kv := range updates {
-				re := regexp.MustCompile(`(?m)^` + kv[0] + `=.*$`)
-				if re.MatchString(next) {
-					next = re.ReplaceAllString(next, kv[0]+"="+kv[1])
-				}
-			}
-			if next != raw {
-				if os.WriteFile(envPath, []byte(next), 0644) == nil {
-					fmt.Printf("  Auto-config: updated SMTP settings in .env (%s:%d)\n", smtpHost, o.SMTPPort)
-				}
-			}
-		}
+	for _, envName := range []string{".env", ".env.local"} {
+		updateEnvSMTP(filepath.Join(cwd, envName), smtpHost, o.SMTPPort)
+	}
+
+	for _, propRel := range []string{
+		"application.properties",
+		filepath.Join("src", "main", "resources", "application.properties"),
+	} {
+		updateSpringProperties(filepath.Join(cwd, propRel), smtpHost, o.SMTPPort)
 	}
 
 	if !isSelf {
@@ -366,6 +566,8 @@ func autoConfig(o Options) {
 	_, _ = installToLaragon()
 	disableLaragonMailRelays()
 	setLaragonProcfileEntry(true)
+	autoConfigXAMPP(smtpHost, o.SMTPPort)
+	autoConfigDevBoxPro(smtpHost, o.SMTPPort)
 }
 
 func getPortPIDs(port int) []int {

@@ -3,11 +3,17 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
 	"io"
+	"math/big"
 	"mime"
 	"mime/multipart"
 	"mime/quotedprintable"
@@ -22,17 +28,61 @@ const maxMessageSize = 25 * 1024 * 1024
 type smtpServer struct {
 	ln       net.Listener
 	onMsg    func(*Message)
+	tlsCfg   *tls.Config
 	shutdown chan struct{}
 }
 
-func startSMTPServer(addr string, onMsg func(*Message)) (*smtpServer, error) {
-	ln, err := net.Listen("tcp", addr)
+func generateSelfSignedTLS() (*tls.Config, error) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return nil, err
+	}
+	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 128))
+	if err != nil {
+		return nil, err
+	}
+	tmpl := x509.Certificate{
+		SerialNumber: serial,
+		Subject:      pkix.Name{CommonName: "munumail"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(10 * 365 * 24 * time.Hour),
+		KeyUsage:     x509.KeyUsageKeyEncipherment | x509.KeyUsageDigitalSignature,
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		DNSNames:     []string{"localhost", "munumail"},
+		IPAddresses:  []net.IP{net.ParseIP("127.0.0.1"), net.ParseIP("::1")},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, &tmpl, &tmpl, &key.PublicKey, key)
+	if err != nil {
+		return nil, err
+	}
+	cert := tls.Certificate{
+		Certificate: [][]byte{der},
+		PrivateKey:  key,
+	}
+	return &tls.Config{
+		Certificates: []tls.Certificate{cert},
+		MinVersion:   tls.VersionTLS12,
+	}, nil
+}
+
+func startSMTPServer(addr string, implicitTLS bool, onMsg func(*Message)) (*smtpServer, error) {
+	tlsCfg, err := generateSelfSignedTLS()
+	if err != nil {
+		return nil, err
+	}
+	var ln net.Listener
+	if implicitTLS {
+		ln, err = tls.Listen("tcp", addr, tlsCfg)
+	} else {
+		ln, err = net.Listen("tcp", addr)
+	}
 	if err != nil {
 		return nil, err
 	}
 	s := &smtpServer{
 		ln:       ln,
 		onMsg:    onMsg,
+		tlsCfg:   tlsCfg,
 		shutdown: make(chan struct{}),
 	}
 	go s.acceptLoop()
@@ -92,7 +142,34 @@ func (s *smtpServer) handleConn(conn net.Conn) {
 			_ = writeLine("250-munumail")
 			_ = writeLine(fmt.Sprintf("250-SIZE %d", maxMessageSize))
 			_ = writeLine("250-AUTH PLAIN LOGIN")
+			if s.tlsCfg != nil {
+				if _, isTLS := conn.(*tls.Conn); !isTLS {
+					_ = writeLine("250-STARTTLS")
+				}
+			}
 			_ = writeLine("250 8BITMIME")
+
+		case upper == "STARTTLS":
+			if s.tlsCfg == nil {
+				_ = writeLine("454 TLS not available")
+				continue
+			}
+			if _, isTLS := conn.(*tls.Conn); isTLS {
+				_ = writeLine("503 Already in TLS mode")
+				continue
+			}
+			if err := writeLine("220 Ready to start TLS"); err != nil {
+				return
+			}
+			tlsConn := tls.Server(conn, s.tlsCfg)
+			if err := tlsConn.Handshake(); err != nil {
+				return
+			}
+			conn = tlsConn
+			r = bufio.NewReader(conn)
+			w = bufio.NewWriter(conn)
+			mailFrom = ""
+			rcptTo = nil
 
 		case strings.HasPrefix(upper, "HELO"):
 			_ = writeLine("250 munumail")

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -12,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 type Address struct {
@@ -109,11 +111,12 @@ func extractOTP(subject, text, html string) string {
 }
 
 type AppServer struct {
-	mu       sync.RWMutex
-	messages []*Message
-	max      int
-	persist  bool
-	store    *Store
+	mu         sync.RWMutex
+	messages   []*Message
+	max        int
+	persist    bool
+	webhookURL string
+	store      *Store
 
 	sseMu   sync.Mutex
 	clients map[chan string]struct{}
@@ -129,10 +132,11 @@ func startServers(cfg Options) (*AppServer, error) {
 	}
 
 	app := &AppServer{
-		max:     cfg.Max,
-		persist: store.GetPersist(),
-		store:   store,
-		clients: make(map[chan string]struct{}),
+		max:        cfg.Max,
+		persist:    store.GetPersist(),
+		webhookURL: cfg.WebhookURL,
+		store:      store,
+		clients:    make(map[chan string]struct{}),
 	}
 	if app.persist {
 		if loaded, err := store.LoadMessages(cfg.Max); err == nil {
@@ -141,7 +145,7 @@ func startServers(cfg Options) (*AppServer, error) {
 	}
 
 	smtpAddr := fmt.Sprintf("%s:%d", cfg.Host, cfg.SMTPPort)
-	smtpSrv, err := startSMTPServer(smtpAddr, app.addMessage)
+	smtpSrv, err := startSMTPServer(smtpAddr, cfg.SMTPTLS, app.addMessage)
 	if err != nil {
 		return nil, fmt.Errorf("SMTP port %d: %w", cfg.SMTPPort, err)
 	}
@@ -314,6 +318,22 @@ func (a *AppServer) addMessage(m *Message) {
 		_ = a.store.SaveMessage(m, a.max)
 	}
 	a.emit("new", m.summary())
+	if a.webhookURL != "" {
+		go a.sendWebhook(m)
+	}
+}
+
+func (a *AppServer) sendWebhook(m *Message) {
+	b, err := json.Marshal(m)
+	if err != nil {
+		return
+	}
+	client := &http.Client{Timeout: 5 * time.Second}
+	resp, err := client.Post(a.webhookURL, "application/json", bytes.NewReader(b))
+	if err != nil {
+		return
+	}
+	_ = resp.Body.Close()
 }
 
 func (a *AppServer) handleSettings(w http.ResponseWriter, r *http.Request) {

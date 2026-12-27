@@ -15,6 +15,8 @@ type Options struct {
 	Host             string
 	Max              int
 	DBPath           string
+	WebhookURL       string
+	SMTPTLS          bool
 	AutoConfig       bool
 	AutoKill         bool
 	AutoOpen         bool
@@ -48,6 +50,8 @@ func parseArgs() Options {
 		Host:       envStr("MUNUMAIL_HOST", "127.0.0.1"),
 		Max:        envInt("MUNUMAIL_MAX", 500),
 		DBPath:     envStr("MUNUMAIL_DB", ""),
+		WebhookURL: envStr("MUNUMAIL_WEBHOOK_URL", ""),
+		SMTPTLS:    os.Getenv("MUNUMAIL_SMTP_TLS") == "1" || os.Getenv("MUNUMAIL_SMTP_TLS") == "true",
 		AutoConfig: os.Getenv("MUNUMAIL_NO_CONFIG") == "",
 		AutoKill:   true,
 		AutoOpen:   os.Getenv("CI") == "",
@@ -87,6 +91,13 @@ func parseArgs() Options {
 				i++
 				o.DBPath = args[i]
 			}
+		case "--webhook-url":
+			if i+1 < len(args) {
+				i++
+				o.WebhookURL = args[i]
+			}
+		case "--smtp-tls":
+			o.SMTPTLS = true
 		case "--no-config":
 			o.AutoConfig = false
 		case "--no-kill":
@@ -110,6 +121,8 @@ func parseArgs() Options {
   --host <address>    Bind address (default 127.0.0.1; use 0.0.0.0 for Docker/LAN)
   --max <n>           Maximum stored emails (default 500)
   --db <path>         SQLite database path (default user config dir)
+  --webhook-url <url> POST incoming emails as JSON to this webhook URL
+  --smtp-tls          Enable implicit SSL/TLS on the SMTP port (STARTTLS is always enabled)
   --no-config         Skip auto-configuring project package.json and .env
   --no-kill           Skip auto-killing conflicting mail relays on target ports
   --no-open           Do not automatically open the browser

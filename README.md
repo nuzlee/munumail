@@ -17,7 +17,8 @@ Capture, preview and manage emails during development, with no real mail server 
 - **Real-Time** – live status, unread counter, SSE updates, automatic OTP code extraction
 - **Responsive Preview** – Desktop / Tablet / Mobile
 - **Quick Copy & Shortcuts** – copy subject, text, headers; `/` search, `Esc` clear
-- **Auto-Config & Auto-Install** – sets SMTP in `.env` (`127.0.0.1:2106`), auto-runs with `composer dev` (Laravel 11+), auto-detects Laragon (`D:\laragon`, `C:\laragon`, `E:\laragon`, `F:\laragon`, or `LARAGON_ROOT`) and installs to `<laragon>\bin\munumail`
+- **Auto-Config & Auto-Install** – sets SMTP in `.env`, `.env.local`, and Spring Boot `application.properties` across Laravel, Symfony, Node.js/Next.js, Django, Spring Boot, and Rails; supports Laragon (prompts before disabling conflicting mail relays), XAMPP, and DevBox Pro
+- **SMTP STARTTLS / SSL/TLS & Webhook** – auto-generated in-memory TLS cert (`STARTTLS` always enabled, implicit TLS via `--smtp-tls`), accept-any `AUTH PLAIN`/`LOGIN`, and incoming email webhooks (`--webhook-url`)
 - **Privacy First** – in-memory, no database, no analytics or tracking
 
 ---
@@ -111,6 +112,8 @@ go build -ldflags="-s -w" -o munumail.exe .
 | `--host` | `MUNUMAIL_HOST` | `127.0.0.1` | Bind address |
 | `--max` | `MUNUMAIL_MAX` | `500` | Max stored emails |
 | `--db` | `MUNUMAIL_DB` | `<config>/munumail/munumail.db` | SQLite database path (used when Save toggle is ON) |
+| `--webhook-url` | `MUNUMAIL_WEBHOOK_URL` | – | POST incoming emails as JSON to this webhook URL |
+| `--smtp-tls` | `MUNUMAIL_SMTP_TLS` | `false` | Enable implicit SSL/TLS on the SMTP port (`STARTTLS` is always enabled) |
 | `--no-config` | `MUNUMAIL_NO_CONFIG` | – | Skip auto-config |
 | `--no-kill` | – | – | Keep other mail relays |
 | `--no-open` | – | – | Don't open browser |
@@ -139,7 +142,7 @@ go build -ldflags="-s -w" -o munumail.exe .
 
 ---
 
-Works with Laravel, PHP, Node.js, Go, Laragon, XAMPP, DevBox Pro and any SMTP-capable app.
+Works with Laravel, Symfony, Node.js, Next.js, Django, Spring Boot, Ruby on Rails, PHP, Go, Laragon, XAMPP, DevBox Pro and any SMTP-capable app.
 
 **Developer:** nuzlee.dev · **GitHub:** https://github.com/nuzlee/munumail
 
