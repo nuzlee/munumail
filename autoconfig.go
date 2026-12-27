@@ -103,6 +103,10 @@ func installToLaragon() (string, error) {
 		}
 		fmt.Printf("  Auto-install: copied munumail.exe to %s\n", targetExe)
 	}
+	targetReadme := filepath.Join(targetDir, "README.md")
+	if err := os.WriteFile(targetReadme, readmeMD, 0644); err == nil {
+		fmt.Printf("  Auto-install: copied README.md to %s\n", targetReadme)
+	}
 	addToUserPath(targetDir)
 	return targetExe, nil
 }
