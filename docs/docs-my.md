@@ -2,13 +2,13 @@
 
 [← Kembali ke README](README.md) · [English](docs-eng.md)
 
-MunuMail ialah pelayan SMTP tempatan yang sangat ringan (satu binari Go) untuk menangkap, memapar pratonton, menguji dan mengurus e-mel semasa pembangunan.
+MunuMail ialah pelayan SMTP tempatan yang sangat ringan (satu binari) untuk menangkap, memapar pratonton, menguji dan mengurus e-mel semasa pembangunan.
 
 ---
 
 ## 1. Pemasangan & Kemas Kini
 
-### Windows (Laragon — tidak memerlukan Go)
+### Windows
 
 ```powershell
 Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile munumail.exe; .\munumail.exe --install
@@ -27,7 +27,7 @@ Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/mu
 munumail --update
 ```
 
-### Bina dari Sumber (Go 1.22+)
+### Bina dari Sumber
 
 ```bash
 # Linux / macOS

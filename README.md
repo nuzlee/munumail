@@ -1,6 +1,6 @@
 # 📬 MunuMail
 
-**Ultra-lightweight local SMTP server for developers (Go single binary)**
+**Ultra-lightweight local SMTP server for developers (single binary)**
 
 Capture, preview, test, and manage emails during development — no real mail server or runtime dependencies needed.
 
@@ -10,7 +10,7 @@ Capture, preview, test, and manage emails during development — no real mail se
 
 ## ✨ Highlights
 
-- **Single Go Binary** (~12 MB) with embedded Web UI, offline assets & optional SQLite persistence
+- **Single Binary** (~12 MB) with embedded Web UI, offline assets & optional SQLite persistence
 - **Multi-Framework Auto-Config** – Laravel, Symfony, Node.js/Next.js, Django, Spring Boot, Rails
 - **Local Env Support** – Laragon (prompts before disabling conflicting relays), XAMPP, DevBox Pro
 - **Full SMTP Stack** – `STARTTLS` (auto self-signed), implicit SSL/TLS (`--smtp-tls`), accept-any `AUTH`, SMTP relay/forwarding & POP3
@@ -20,7 +20,7 @@ Capture, preview, test, and manage emails during development — no real mail se
 ## 🚀 Quick Start
 
 ```powershell
-# Windows (Laragon — no Go required)
+# Windows
 Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile munumail.exe; .\munumail.exe --install
 ```
 

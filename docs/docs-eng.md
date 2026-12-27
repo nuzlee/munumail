@@ -2,13 +2,13 @@
 
 [← Back to README](README.md) · [Bahasa Melayu](docs-my.md)
 
-MunuMail is an ultra-lightweight local SMTP server (single Go binary) for capturing, previewing, testing, and managing emails during development.
+MunuMail is an ultra-lightweight local SMTP server (single binary) for capturing, previewing, testing, and managing emails during development.
 
 ---
 
 ## 1. Installation & Updates
 
-### Windows (Laragon — no Go required)
+### Windows
 
 ```powershell
 Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile munumail.exe; .\munumail.exe --install
@@ -27,7 +27,7 @@ Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/mu
 munumail --update
 ```
 
-### Build from Source (Go 1.22+)
+### Build from Source
 
 ```bash
 # Linux / macOS

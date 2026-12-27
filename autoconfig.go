@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -107,6 +108,26 @@ func installToLaragon() (string, error) {
 	targetReadme := filepath.Join(targetDir, "README.md")
 	if err := os.WriteFile(targetReadme, readmeMD, 0644); err == nil {
 		fmt.Printf("  Auto-install: copied README.md to %s\n", targetReadme)
+	}
+	targetLicense := filepath.Join(targetDir, "LICENSE")
+	if err := os.WriteFile(targetLicense, licenseBytes, 0644); err == nil {
+		fmt.Printf("  Auto-install: copied LICENSE to %s\n", targetLicense)
+	}
+	if err := fs.WalkDir(docsFS, "docs", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		data, err := docsFS.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		dst := filepath.Join(targetDir, filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
+			return err
+		}
+		return os.WriteFile(dst, data, 0644)
+	}); err == nil {
+		fmt.Printf("  Auto-install: copied docs/ to %s\n", filepath.Join(targetDir, "docs"))
 	}
 	addToUserPath(targetDir)
 	return targetExe, nil
