@@ -12,11 +12,16 @@ import (
 type Options struct {
 	SMTPPort         int
 	HTTPPort         int
+	POP3Port         int
 	Host             string
 	Max              int
 	DBPath           string
 	WebhookURL       string
 	SMTPTLS          bool
+	SMTPRelay        string
+	RspamdURL        string
+	UIAuth           string
+	UITLS            bool
 	AutoConfig       bool
 	AutoKill         bool
 	AutoOpen         bool
@@ -47,11 +52,16 @@ func parseArgs() Options {
 	o := Options{
 		SMTPPort:   envInt("MUNUMAIL_SMTP_PORT", 2106),
 		HTTPPort:   envInt("MUNUMAIL_HTTP_PORT", 8687),
+		POP3Port:   envInt("MUNUMAIL_POP3_PORT", 0),
 		Host:       envStr("MUNUMAIL_HOST", "127.0.0.1"),
 		Max:        envInt("MUNUMAIL_MAX", 500),
 		DBPath:     envStr("MUNUMAIL_DB", ""),
 		WebhookURL: envStr("MUNUMAIL_WEBHOOK_URL", ""),
 		SMTPTLS:    os.Getenv("MUNUMAIL_SMTP_TLS") == "1" || os.Getenv("MUNUMAIL_SMTP_TLS") == "true",
+		SMTPRelay:  envStr("MUNUMAIL_SMTP_RELAY", ""),
+		RspamdURL:  envStr("MUNUMAIL_RSPAMD_URL", ""),
+		UIAuth:     envStr("MUNUMAIL_UI_AUTH", ""),
+		UITLS:      os.Getenv("MUNUMAIL_UI_TLS") == "1" || os.Getenv("MUNUMAIL_UI_TLS") == "true",
 		AutoConfig: os.Getenv("MUNUMAIL_NO_CONFIG") == "",
 		AutoKill:   true,
 		AutoOpen:   os.Getenv("CI") == "",
@@ -98,6 +108,30 @@ func parseArgs() Options {
 			}
 		case "--smtp-tls":
 			o.SMTPTLS = true
+		case "--pop3-port":
+			if i+1 < len(args) {
+				i++
+				if n, err := strconv.Atoi(args[i]); err == nil {
+					o.POP3Port = n
+				}
+			}
+		case "--smtp-relay":
+			if i+1 < len(args) {
+				i++
+				o.SMTPRelay = args[i]
+			}
+		case "--rspamd-url":
+			if i+1 < len(args) {
+				i++
+				o.RspamdURL = args[i]
+			}
+		case "--ui-auth":
+			if i+1 < len(args) {
+				i++
+				o.UIAuth = args[i]
+			}
+		case "--ui-tls":
+			o.UITLS = true
 		case "--no-config":
 			o.AutoConfig = false
 		case "--no-kill":
@@ -123,6 +157,11 @@ func parseArgs() Options {
   --db <path>         SQLite database path (default user config dir)
   --webhook-url <url> POST incoming emails as JSON to this webhook URL
   --smtp-tls          Enable implicit SSL/TLS on the SMTP port (STARTTLS is always enabled)
+  --smtp-relay <addr> Forward incoming emails to an upstream SMTP server (host:port)
+  --pop3-port <n>     Enable POP3 server on the given port (e.g. 1110)
+  --rspamd-url <url>  Rspamd HTTP URL for spam checking (falls back to built-in checker)
+  --ui-auth <u:p>     Protect Web UI & REST API with HTTP Basic Auth (user:pass)
+  --ui-tls            Serve Web UI & REST API over HTTPS (self-signed cert)
   --no-config         Skip auto-configuring project package.json and .env
   --no-kill           Skip auto-killing conflicting mail relays on target ports
   --no-open           Do not automatically open the browser
@@ -202,6 +241,9 @@ func main() {
 	<-sigCh
 
 	_ = app.smtp.Close()
+	if app.pop3 != nil {
+		_ = app.pop3.Close()
+	}
 	_ = app.http.Close()
 	_ = app.store.Close()
 }

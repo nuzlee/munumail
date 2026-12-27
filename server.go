@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -43,6 +44,7 @@ type Message struct {
 	Snippet     string       `json:"snippet"`
 	Headers     []string     `json:"headers"`
 	Attachments []Attachment `json:"attachments"`
+	Tags        []string     `json:"tags"`
 }
 
 type MessageSummary struct {
@@ -55,6 +57,7 @@ type MessageSummary struct {
 	Attachments int       `json:"attachments"`
 	Snippet     string    `json:"snippet"`
 	OTP         string    `json:"otp"`
+	Tags        []string  `json:"tags"`
 }
 
 func (m *Message) summary() MessageSummary {
@@ -68,6 +71,7 @@ func (m *Message) summary() MessageSummary {
 		Attachments: len(m.Attachments),
 		Snippet:     m.Snippet,
 		OTP:         m.OTP,
+		Tags:        m.Tags,
 	}
 }
 
@@ -116,12 +120,15 @@ type AppServer struct {
 	max        int
 	persist    bool
 	webhookURL string
+	smtpRelay  string
+	rspamdURL  string
 	store      *Store
 
 	sseMu   sync.Mutex
 	clients map[chan string]struct{}
 
 	smtp *smtpServer
+	pop3 *pop3Server
 	http *http.Server
 }
 
@@ -135,6 +142,8 @@ func startServers(cfg Options) (*AppServer, error) {
 		max:        cfg.Max,
 		persist:    store.GetPersist(),
 		webhookURL: cfg.WebhookURL,
+		smtpRelay:  cfg.SMTPRelay,
+		rspamdURL:  cfg.RspamdURL,
 		store:      store,
 		clients:    make(map[chan string]struct{}),
 	}
@@ -151,11 +160,33 @@ func startServers(cfg Options) (*AppServer, error) {
 	}
 	app.smtp = smtpSrv
 
+	if cfg.POP3Port > 0 {
+		pop3Addr := fmt.Sprintf("%s:%d", cfg.Host, cfg.POP3Port)
+		pop3Srv, err := startPOP3Server(pop3Addr, app)
+		if err != nil {
+			_ = smtpSrv.Close()
+			return nil, fmt.Errorf("POP3 port %d: %w", cfg.POP3Port, err)
+		}
+		app.pop3 = pop3Srv
+	}
+
 	httpAddr := fmt.Sprintf("%s:%d", cfg.Host, cfg.HTTPPort)
 	httpLn, err := net.Listen("tcp", httpAddr)
 	if err != nil {
 		_ = smtpSrv.Close()
+		if app.pop3 != nil {
+			_ = app.pop3.Close()
+		}
 		return nil, fmt.Errorf("HTTP port %d: %w", cfg.HTTPPort, err)
+	}
+	if cfg.UITLS {
+		tlsCfg, err := generateSelfSignedTLS()
+		if err != nil {
+			_ = smtpSrv.Close()
+			_ = httpLn.Close()
+			return nil, fmt.Errorf("UI TLS: %w", err)
+		}
+		httpLn = tls.NewListener(httpLn, tlsCfg)
 	}
 
 	indexHTML, err := fs.ReadFile(publicFS, "public/index.html")
@@ -245,6 +276,123 @@ func startServers(cfg Options) (*AppServer, error) {
 		}
 
 		id := parts[2]
+		if len(parts) >= 4 {
+			switch parts[3] {
+			case "html-check":
+				app.mu.RLock()
+				m := app.findLocked(id)
+				app.mu.RUnlock()
+				if m == nil {
+					writeJSON(w, http.StatusNotFound, map[string]string{"error": "Message not found"})
+					return
+				}
+				writeJSON(w, http.StatusOK, checkHTMLCompatibility(m.HTML))
+				return
+			case "link-check":
+				app.mu.RLock()
+				m := app.findLocked(id)
+				app.mu.RUnlock()
+				if m == nil {
+					writeJSON(w, http.StatusNotFound, map[string]string{"error": "Message not found"})
+					return
+				}
+				writeJSON(w, http.StatusOK, checkLinks(m.HTML, m.Text))
+				return
+			case "spam-check":
+				app.mu.RLock()
+				m := app.findLocked(id)
+				app.mu.RUnlock()
+				if m == nil {
+					writeJSON(w, http.StatusNotFound, map[string]string{"error": "Message not found"})
+					return
+				}
+				writeJSON(w, http.StatusOK, checkSpam(m, app.rspamdURL))
+				return
+			case "relay":
+				if r.Method != http.MethodPost {
+					writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
+					return
+				}
+				var body struct {
+					Relay string `json:"relay"`
+				}
+				_ = json.NewDecoder(r.Body).Decode(&body)
+				target := body.Relay
+				if target == "" {
+					target = app.smtpRelay
+				}
+				app.mu.RLock()
+				m := app.findLocked(id)
+				app.mu.RUnlock()
+				if m == nil {
+					writeJSON(w, http.StatusNotFound, map[string]string{"error": "Message not found"})
+					return
+				}
+				if err := relayMessage(target, m); err != nil {
+					writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+					return
+				}
+				writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+				return
+			case "tags":
+				if r.Method == http.MethodPost {
+					var body struct {
+						Tag string `json:"tag"`
+					}
+					if err := json.NewDecoder(r.Body).Decode(&body); err != nil || strings.TrimSpace(body.Tag) == "" {
+						writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Tag is required"})
+						return
+					}
+					tag := strings.TrimSpace(body.Tag)
+					app.mu.Lock()
+					m := app.findLocked(id)
+					if m != nil {
+						exists := false
+						for _, t := range m.Tags {
+							if strings.EqualFold(t, tag) {
+								exists = true
+								break
+							}
+						}
+						if !exists {
+							m.Tags = append(m.Tags, tag)
+						}
+					}
+					app.mu.Unlock()
+					if m == nil {
+						writeJSON(w, http.StatusNotFound, map[string]string{"error": "Message not found"})
+						return
+					}
+					app.emit("tags", map[string]any{"id": id, "tags": m.Tags})
+					writeJSON(w, http.StatusOK, map[string]any{"tags": m.Tags})
+					return
+				}
+				if r.Method == http.MethodDelete && len(parts) >= 5 {
+					targetTag := parts[4]
+					app.mu.Lock()
+					m := app.findLocked(id)
+					if m != nil {
+						filtered := m.Tags[:0]
+						for _, t := range m.Tags {
+							if !strings.EqualFold(t, targetTag) {
+								filtered = append(filtered, t)
+							}
+						}
+						m.Tags = filtered
+					}
+					app.mu.Unlock()
+					if m == nil {
+						writeJSON(w, http.StatusNotFound, map[string]string{"error": "Message not found"})
+						return
+					}
+					app.emit("tags", map[string]any{"id": id, "tags": m.Tags})
+					writeJSON(w, http.StatusOK, map[string]any{"tags": m.Tags})
+					return
+				}
+				writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
+				return
+			}
+		}
 		if len(parts) == 5 && parts[3] == "attachments" {
 			idx, err := strconv.Atoi(parts[4])
 			if err != nil || idx < 0 {
@@ -298,7 +446,23 @@ func startServers(cfg Options) (*AppServer, error) {
 		}
 	})
 
-	app.http = &http.Server{Handler: mux}
+	var handler http.Handler = mux
+	if cfg.UIAuth != "" {
+		user, pass, ok := strings.Cut(cfg.UIAuth, ":")
+		if ok {
+			handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				u, p, hasAuth := r.BasicAuth()
+				if !hasAuth || u != user || p != pass {
+					w.Header().Set("WWW-Authenticate", `Basic realm="munumail"`)
+					http.Error(w, "Unauthorized", http.StatusUnauthorized)
+					return
+				}
+				mux.ServeHTTP(w, r)
+			})
+		}
+	}
+
+	app.http = &http.Server{Handler: handler}
 	go func() {
 		_ = app.http.Serve(httpLn)
 	}()
@@ -320,6 +484,11 @@ func (a *AppServer) addMessage(m *Message) {
 	a.emit("new", m.summary())
 	if a.webhookURL != "" {
 		go a.sendWebhook(m)
+	}
+	if a.smtpRelay != "" {
+		go func() {
+			_ = relayMessage(a.smtpRelay, m)
+		}()
 	}
 }
 
