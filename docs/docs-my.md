@@ -20,6 +20,31 @@ Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/mu
 - Menambah `<laragon>\bin\munumail` ke `PATH` Pengguna
 - Menambah MunuMail ke `usr\Procfile` Laragon
 - **Meminta pengesahan sebelum melumpuhkan** geganti mel yang bercanggah (`mailpit`, `mailhog`, `mailcatcher`) — tekan **Enter** untuk melumpuhkan (mencipta `Procfile.munumail.bak`), atau taip **`no`** untuk mengekalkannya diaktifkan.
+- **XAMPP** (`XAMPP_ROOT`, `C:\`–`F:\xampp`): mengemas kini `php\php.ini` (`SMTP`, `smtp_port`) dan `sendmail\sendmail.ini` (`smtp_server`, `smtp_port`, `auth_username`, `auth_password`) secara automatik (mencipta `php.ini.munumail.bak` dan `sendmail.ini.munumail.bak`).
+- **DevBox Pro** (`DEVBOX_ROOT`, `devbox`, `DevBoxPro`): mengemas kini `.env` dan `php\php.ini` secara automatik (mencipta `.env.munumail.bak` dan `php.ini.munumail.bak`).
+
+### Pemasangan Kendiri (Tanpa Laragon / XAMPP / DevBox Pro)
+
+Muat turun binari sedia guna untuk OS anda dari [GitHub Releases](https://github.com/nuzlee/munumail/releases/latest):
+
+- **Windows (PowerShell):**
+  ```powershell
+  mkdir "$env:LOCALAPPDATA\munumail" -Force
+  Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile "$env:LOCALAPPDATA\munumail\munumail.exe"
+  # Pilihan: tambah ke PATH Pengguna
+  [Environment]::SetEnvironmentVariable('Path', ([Environment]::GetEnvironmentVariable('Path','User') + ";$env:LOCALAPPDATA\munumail"), 'User')
+  # Jalankan dalam mana-mana folder projek
+  munumail
+  ```
+- **Linux / macOS:**
+  ```bash
+  curl -L https://github.com/nuzlee/munumail/releases/latest/download/munumail-linux-amd64 -o munumail
+  chmod +x munumail
+  sudo mv munumail /usr/local/bin/munumail
+  # Jalankan dalam mana-mana folder projek
+  munumail
+  ```
+  *(Gunakan `munumail-darwin-amd64` atau `munumail-darwin-arm64` pada macOS jika tersedia dalam Releases.)*
 
 ### Kemas Kini Sendiri
 

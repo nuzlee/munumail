@@ -699,18 +699,38 @@ func handleAutostart(o Options) {
 	os.Exit(0)
 }
 
-func handleInstall() {
+func handleInstall(o Options) {
 	if runtime.GOOS != "windows" {
-		fmt.Fprintln(os.Stderr, "  --install is only supported on Windows (Laragon).")
+		fmt.Fprintln(os.Stderr, "  --install is only supported on Windows.")
 		os.Exit(1)
 	}
-	target, err := installToLaragon()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "  Install error: %v\n", err)
+	smtpHost := o.Host
+	if smtpHost == "0.0.0.0" {
+		smtpHost = "127.0.0.1"
+	}
+	installedAny := false
+
+	if target, err := installToLaragon(); err == nil {
+		disableLaragonMailRelays()
+		setLaragonProcfileEntry(true)
+		fmt.Printf("  Installation complete (Laragon): %s\n", target)
+		installedAny = true
+	} else {
+		fmt.Fprintf(os.Stderr, "  Laragon: %v\n", err)
+	}
+
+	if detectXAMPPDir() != "" {
+		autoConfigXAMPP(smtpHost, o.SMTPPort)
+		installedAny = true
+	}
+	if detectDevBoxProDir() != "" {
+		autoConfigDevBoxPro(smtpHost, o.SMTPPort)
+		installedAny = true
+	}
+
+	if !installedAny {
+		fmt.Fprintln(os.Stderr, "  No Laragon, XAMPP, or DevBox Pro installation detected.")
 		os.Exit(1)
 	}
-	disableLaragonMailRelays()
-	setLaragonProcfileEntry(true)
-	fmt.Printf("  Installation complete: %s\n", target)
 	os.Exit(0)
 }

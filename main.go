@@ -193,7 +193,7 @@ func main() {
 	}
 
 	if o.Install {
-		handleInstall()
+		handleInstall(o)
 	}
 
 	if o.InstallAutostart || o.RemoveAutostart {

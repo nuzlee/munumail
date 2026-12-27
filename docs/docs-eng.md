@@ -20,6 +20,31 @@ Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/mu
 - Adds `<laragon>\bin\munumail` to User `PATH`
 - Adds MunuMail to Laragon `usr\Procfile`
 - **Prompts before disabling** conflicting mail relays (`mailpit`, `mailhog`, `mailcatcher`) — press **Enter** to disable (creates `Procfile.munumail.bak`), or type **`no`** to keep them enabled.
+- **XAMPP** (`XAMPP_ROOT`, `C:\`–`F:\xampp`): automatically updates `php\php.ini` (`SMTP`, `smtp_port`) and `sendmail\sendmail.ini` (`smtp_server`, `smtp_port`, `auth_username`, `auth_password`) (creates `php.ini.munumail.bak` and `sendmail.ini.munumail.bak`).
+- **DevBox Pro** (`DEVBOX_ROOT`, `devbox`, `DevBoxPro`): automatically updates `.env` and `php\php.ini` (creates `.env.munumail.bak` and `php.ini.munumail.bak`).
+
+### Standalone (Without Laragon / XAMPP / DevBox Pro)
+
+Download the prebuilt binary for your OS from [GitHub Releases](https://github.com/nuzlee/munumail/releases/latest):
+
+- **Windows (PowerShell):**
+  ```powershell
+  mkdir "$env:LOCALAPPDATA\munumail" -Force
+  Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile "$env:LOCALAPPDATA\munumail\munumail.exe"
+  # Optional: add to User PATH
+  [Environment]::SetEnvironmentVariable('Path', ([Environment]::GetEnvironmentVariable('Path','User') + ";$env:LOCALAPPDATA\munumail"), 'User')
+  # Run inside any project folder
+  munumail
+  ```
+- **Linux / macOS:**
+  ```bash
+  curl -L https://github.com/nuzlee/munumail/releases/latest/download/munumail-linux-amd64 -o munumail
+  chmod +x munumail
+  sudo mv munumail /usr/local/bin/munumail
+  # Run inside any project folder
+  munumail
+  ```
+  *(Use `munumail-darwin-amd64` or `munumail-darwin-arm64` on macOS if available in Releases.)*
 
 ### Self-Update
 
