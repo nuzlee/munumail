@@ -14,14 +14,24 @@ MunuMail is an ultra-lightweight local SMTP server (single binary) for capturing
 Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile munumail.exe; .\munumail.exe --install
 ```
 
-`--install` automatically:
+`--install` detects and configures the following environments automatically:
+
+#### Laragon
 - Detects Laragon (`LARAGON_ROOT`, `D:\laragon`, `C:\laragon`, `E:\laragon`, `F:\laragon`)
-- Installs `munumail.exe` to `<laragon>\bin\munumail\munumail.exe`
+- Installs `munumail.exe`, `README.md`, `docs/*.md`, and `LICENSE` to `<laragon>\bin\munumail\`
 - Adds `<laragon>\bin\munumail` to User `PATH`
 - Adds MunuMail to Laragon `usr\Procfile`
-- **Prompts before disabling** conflicting mail relays (`mailpit`, `mailhog`, `mailcatcher`) — press **Enter** to disable (creates `Procfile.munumail.bak`), or type **`no`** to keep them enabled.
-- **XAMPP** (`XAMPP_ROOT`, `C:\`–`F:\xampp`): automatically updates `php\php.ini` (`SMTP`, `smtp_port`) and `sendmail\sendmail.ini` (`smtp_server`, `smtp_port`, `auth_username`, `auth_password`) (creates `php.ini.munumail.bak` and `sendmail.ini.munumail.bak`).
-- **DevBox Pro** (`DEVBOX_ROOT`, `devbox`, `DevBoxPro`): automatically updates `.env` and `php\php.ini` (creates `.env.munumail.bak` and `php.ini.munumail.bak`).
+- **Prompts before disabling** conflicting mail relays (`mailpit`, `mailhog`, `mailcatcher`) — press **Enter** to disable (creates `.munumail.bak`) or type **`no`** to keep them enabled.
+
+#### XAMPP
+- Detects XAMPP (`XAMPP_ROOT`, `C:\xampp`, `D:\xampp`, `E:\xampp`, `F:\xampp`)
+- Updates `php\php.ini` (`SMTP`, `smtp_port`) and `sendmail\sendmail.ini` (`smtp_server`, `smtp_port`, `auth_username`, `auth_password`)
+- Press **Enter** to disable/override conflicting settings (creates `.munumail.bak`) or type **`no`** to keep them enabled.
+
+#### DevBox Pro
+- Detects DevBox Pro (`DEVBOX_ROOT`, `devbox`, `DevBoxPro`)
+- Updates `.env` and `php\php.ini`
+- Press **Enter** to disable/override conflicting settings (creates `.munumail.bak`) or type **`no`** to keep them enabled.
 
 ### Standalone (Without Laragon / XAMPP / DevBox Pro)
 

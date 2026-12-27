@@ -14,14 +14,24 @@ MunuMail ialah pelayan SMTP tempatan yang sangat ringan (satu binari) untuk mena
 Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile munumail.exe; .\munumail.exe --install
 ```
 
-`--install` secara automatik:
+`--install` mengesan dan mengkonfigurasi persekitaran berikut secara automatik:
+
+#### Laragon
 - Mengesan Laragon (`LARAGON_ROOT`, `D:\laragon`, `C:\laragon`, `E:\laragon`, `F:\laragon`)
-- Memasang `munumail.exe` ke `<laragon>\bin\munumail\munumail.exe`
+- Memasang `munumail.exe`, `README.md`, `docs/*.md`, dan `LICENSE` ke `<laragon>\bin\munumail\`
 - Menambah `<laragon>\bin\munumail` ke `PATH` Pengguna
 - Menambah MunuMail ke `usr\Procfile` Laragon
-- **Meminta pengesahan sebelum melumpuhkan** geganti mel yang bercanggah (`mailpit`, `mailhog`, `mailcatcher`) — tekan **Enter** untuk melumpuhkan (mencipta `Procfile.munumail.bak`), atau taip **`no`** untuk mengekalkannya diaktifkan.
-- **XAMPP** (`XAMPP_ROOT`, `C:\`–`F:\xampp`): mengemas kini `php\php.ini` (`SMTP`, `smtp_port`) dan `sendmail\sendmail.ini` (`smtp_server`, `smtp_port`, `auth_username`, `auth_password`) secara automatik (mencipta `php.ini.munumail.bak` dan `sendmail.ini.munumail.bak`).
-- **DevBox Pro** (`DEVBOX_ROOT`, `devbox`, `DevBoxPro`): mengemas kini `.env` dan `php\php.ini` secara automatik (mencipta `.env.munumail.bak` dan `php.ini.munumail.bak`).
+- **Meminta pengesahan sebelum melumpuhkan** geganti mel yang bercanggah (`mailpit`, `mailhog`, `mailcatcher`) — tekan **Enter** untuk melumpuhkan (mencipta `.munumail.bak`) atau taip **`no`** untuk mengekalkannya diaktifkan.
+
+#### XAMPP
+- Mengesan XAMPP (`XAMPP_ROOT`, `C:\xampp`, `D:\xampp`, `E:\xampp`, `F:\xampp`)
+- Mengemas kini `php\php.ini` (`SMTP`, `smtp_port`) dan `sendmail\sendmail.ini` (`smtp_server`, `smtp_port`, `auth_username`, `auth_password`)
+- Tekan **Enter** untuk melumpuhkan (mencipta `.munumail.bak`) atau taip **`no`** untuk mengekalkannya diaktifkan.
+
+#### DevBox Pro
+- Mengesan DevBox Pro (`DEVBOX_ROOT`, `devbox`, `DevBoxPro`)
+- Mengemas kini `.env` dan `php\php.ini`
+- Tekan **Enter** untuk melumpuhkan (mencipta `.munumail.bak`) atau taip **`no`** untuk mengekalkannya diaktifkan.
 
 ### Pemasangan Kendiri (Tanpa Laragon / XAMPP / DevBox Pro)
 
