@@ -30,6 +30,8 @@ type Options struct {
 	AutoOpen         bool
 	Background       bool
 	WatchLaragon     bool
+	WatchXAMPP       bool
+	WatchDevBox      bool
 	Update           bool
 	Install          bool
 	InstallAutostart bool
@@ -149,6 +151,10 @@ func parseArgs() Options {
 			o.Background = true
 		case "--watch-laragon":
 			o.WatchLaragon = true
+		case "--watch-xampp":
+			o.WatchXAMPP = true
+		case "--watch-devbox":
+			o.WatchDevBox = true
 		case "--update":
 			o.Update = true
 		case "--install":
@@ -261,18 +267,41 @@ func main() {
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
 
-	if o.WatchLaragon && runtime.GOOS == "windows" {
-		go func() {
-			ticker := time.NewTicker(3 * time.Second)
-			defer ticker.Stop()
-			for range ticker.C {
-				out, err := exec.Command("tasklist", "/FI", "IMAGENAME eq laragon.exe", "/NH").Output()
-				if err == nil && !strings.Contains(strings.ToLower(string(out)), "laragon.exe") {
-					sigCh <- os.Interrupt
-					return
+	if runtime.GOOS == "windows" {
+		var watchProcs []string
+		if o.WatchLaragon {
+			watchProcs = append(watchProcs, "laragon.exe")
+		}
+		if o.WatchXAMPP {
+			watchProcs = append(watchProcs, "xampp-control.exe")
+		}
+		if o.WatchDevBox {
+			watchProcs = append(watchProcs, "devbox.exe", "devboxpro.exe")
+		}
+		if len(watchProcs) > 0 {
+			go func() {
+				ticker := time.NewTicker(3 * time.Second)
+				defer ticker.Stop()
+				for range ticker.C {
+					out, err := exec.Command("tasklist", "/FO", "CSV", "/NH").Output()
+					if err != nil {
+						continue
+					}
+					lower := strings.ToLower(string(out))
+					alive := false
+					for _, p := range watchProcs {
+						if strings.Contains(lower, p) {
+							alive = true
+							break
+						}
+					}
+					if !alive {
+						sigCh <- os.Interrupt
+						return
+					}
 				}
-			}
-		}()
+			}()
+		}
 	}
 
 	<-sigCh
