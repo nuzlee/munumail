@@ -219,11 +219,14 @@ MunuMail includes an optional **Project Auth** toggle directly in the Web UI for
 ## Install & Uninstall
 
 - **`munumail --install`**:
+  - Prompts for language (`English` / `Bahasa Melayu`).
   - Detects the actual Laragon directory automatically (`C:`, `D:`, `E:`, or `F:`).
   - Checks and adds `127.0.0.1 munumail` to the system `hosts` file (requires Administrator on Windows or `sudo` on Linux/macOS).
   - Scans `<laragon>\www\*` for folders with `.env`, lists them, and asks whether to auto-configure all projects, selected projects (e.g. `1,3`), or skip.
   - Writes `MAIL_MAILER=smtp`, `MAIL_HOST=munumail` (or `127.0.0.1` if `hosts` could not be updated), and `MAIL_PORT=2106`.
 - **`munumail --uninstall`**:
+  - Prompts for language (`English` / `Bahasa Melayu`).
   - Removes `127.0.0.1 munumail` from the system `hosts` file.
-  - Removes the Laragon `Procfile` auto-run entry.
+  - Optionally restores `MAIL_HOST` / `MAIL_PORT` in selected `<laragon>\www\*` `.env` projects (defaults to `mailpit:1025`).
   - Deletes `<laragon>\bin\munumail` when run from outside that directory.
+  - Removes the `Munumail` auto-run entry from Laragon `Procfile` and re-enables disabled mail relays.

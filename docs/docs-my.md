@@ -219,11 +219,14 @@ MunuMail menyertakan butang **Project Auth** terus dalam Web UI untuk ujian UAT 
 ## Pemasangan & Nyahpasang (`--install` / `--uninstall`)
 
 - **`munumail --install`**:
+  - Memaparkan pilihan bahasa (`English` / `Bahasa Melayu`).
   - Mengesan lokasi sebenar Laragon secara automatik (`C:`, `D:`, `E:`, atau `F:`).
   - Menyemak dan menambah `127.0.0.1 munumail` ke fail `hosts` sistem (perlukan Administrator di Windows atau `sudo` di Linux/macOS).
   - Mengimbas `<laragon>\www\*` untuk folder yang ada `.env`, menyenaraikannya, dan bertanya pengesahan untuk auto-config semua projek, pilihan projek (contoh: `1,3`), atau langkau.
   - Mengemas kini `MAIL_MAILER=smtp`, `MAIL_HOST=munumail` (jatuh balik ke `127.0.0.1` jika `hosts` gagal dikemas kini), dan `MAIL_PORT=2106`.
 - **`munumail --uninstall`**:
+  - Memaparkan pilihan bahasa (`English` / `Bahasa Melayu`).
   - Membuang entri `127.0.0.1 munumail` daripada fail `hosts` sistem.
-  - Membuang entri auto-run MunuMail daripada Laragon `Procfile`.
+  - Pilihan untuk mengembalikan `MAIL_HOST` / `MAIL_PORT` pada `.env` projek dalam `<laragon>\www\*` (lalai: `mailpit:1025`).
   - Memadam `<laragon>\bin\munumail` jika dijalankan dari luar folder tersebut.
+  - Membuang entri auto-run `Munumail` daripada Laragon `Procfile` dan mengaktifkan semula mail relay lain.
