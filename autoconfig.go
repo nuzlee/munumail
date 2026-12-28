@@ -531,7 +531,7 @@ func setLaragonProcfileEntry(enable bool) {
 		}
 		exeDir := filepath.Dir(exePath)
 		exeName := filepath.Base(exePath)
-		lines = append(lines, fmt.Sprintf("Munumail : autorun %s --no-config PWD=%s", exeName, exeDir))
+		lines = append(lines, fmt.Sprintf("Munumail : autorun %s --no-config --background --watch-laragon & exit PWD=%s", exeName, exeDir))
 	}
 
 	next := strings.Join(lines, eol) + eol

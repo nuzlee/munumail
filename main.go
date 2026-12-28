@@ -3,8 +3,11 @@ package main
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"os/signal"
+	"runtime"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -26,6 +29,7 @@ type Options struct {
 	AutoKill         bool
 	AutoOpen         bool
 	Background       bool
+	WatchLaragon     bool
 	Update           bool
 	Install          bool
 	InstallAutostart bool
@@ -143,6 +147,8 @@ func parseArgs() Options {
 			o.AutoOpen = false
 		case "--background":
 			o.Background = true
+		case "--watch-laragon":
+			o.WatchLaragon = true
 		case "--update":
 			o.Update = true
 		case "--install":
@@ -254,6 +260,21 @@ func main() {
 
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+
+	if o.WatchLaragon && runtime.GOOS == "windows" {
+		go func() {
+			ticker := time.NewTicker(3 * time.Second)
+			defer ticker.Stop()
+			for range ticker.C {
+				out, err := exec.Command("tasklist", "/FI", "IMAGENAME eq laragon.exe", "/NH").Output()
+				if err == nil && !strings.Contains(strings.ToLower(string(out)), "laragon.exe") {
+					sigCh <- os.Interrupt
+					return
+				}
+			}
+		}()
+	}
+
 	<-sigCh
 
 	_ = app.smtp.Close()
