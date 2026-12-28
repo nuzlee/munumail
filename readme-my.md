@@ -46,7 +46,7 @@ docker compose up -d
 # Jalankan dalam mana-mana projek (auto-config SMTP dalam .env / .env.local / application.properties)
 munumail
 
-# Kemas kini kendiri
+# Kemas kini kendiri (restart munumail selepas selesai; tutup dahulu jika fail terkunci)
 munumail --update
 
 # Nyahpasang
