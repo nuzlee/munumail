@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"time"
@@ -96,5 +97,9 @@ func handleUpdate() {
 	}
 
 	fmt.Printf("  Updated successfully: %s\n", exePath)
+	cmd := exec.Command(exePath, "--no-config")
+	if err := cmd.Start(); err == nil {
+		fmt.Println("  Started updated munumail.")
+	}
 	os.Exit(0)
 }

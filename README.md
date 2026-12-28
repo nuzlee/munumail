@@ -46,7 +46,7 @@ docker compose up -d
 # Run in any project (auto-configures SMTP in .env / .env.local / application.properties)
 munumail
 
-# Self-update (restart munumail afterwards; close it first if locked)
+# Self-update (auto-restarts munumail; close it first if locked)
 munumail --update
 
 # Uninstall
