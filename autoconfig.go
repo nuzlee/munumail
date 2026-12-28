@@ -503,7 +503,7 @@ func setLaragonProcfileEntry(enable bool) {
 		eol = "\r\n"
 	}
 
-	reMunu := regexp.MustCompile(`(?i)^\s*munumail\s*:`)
+	reMunu := regexp.MustCompile(`(?i)^\s*munumail(\s+admin)?\s*:`)
 	var lines []string
 	for _, l := range strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
 		if !reMunu.MatchString(l) {
@@ -532,6 +532,7 @@ func setLaragonProcfileEntry(enable bool) {
 		exeDir := filepath.Dir(exePath)
 		exeName := filepath.Base(exePath)
 		lines = append(lines, fmt.Sprintf("Munumail : autorun %s --no-config --background & exit PWD=%s", exeName, exeDir))
+		lines = append(lines, "Munumail Admin : autorun http://localhost:8687")
 	}
 
 	next := strings.Join(lines, eol) + eol
