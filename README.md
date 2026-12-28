@@ -63,4 +63,4 @@ See **[docs/docs-eng.md](docs/docs-eng.md)** (English) or **[docs/docs-my.md](do
 
 ---
 
-**Developer:** nuzlee.dev · **GitHub:** https://github.com/nuzlee/munumail
+**Developer:** nuzlee.dev
