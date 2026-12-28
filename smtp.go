@@ -66,12 +66,14 @@ func generateSelfSignedTLS() (*tls.Config, error) {
 }
 
 func startSMTPServer(addr string, implicitTLS bool, onMsg func(*Message)) (*smtpServer, error) {
-	tlsCfg, err := generateSelfSignedTLS()
-	if err != nil {
-		return nil, err
-	}
+	var tlsCfg *tls.Config
 	var ln net.Listener
+	var err error
 	if implicitTLS {
+		tlsCfg, err = generateSelfSignedTLS()
+		if err != nil {
+			return nil, err
+		}
 		ln, err = tls.Listen("tcp", addr, tlsCfg)
 	} else {
 		ln, err = net.Listen("tcp", addr)

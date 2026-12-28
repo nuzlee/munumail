@@ -177,7 +177,7 @@ func parseArgs() Options {
   --max <n>           Maximum stored emails (default 500)
   --db <path>         SQLite database path (default user config dir)
   --webhook-url <url> POST incoming emails as JSON to this webhook URL
-  --smtp-tls          Enable implicit SSL/TLS on the SMTP port (STARTTLS is always enabled)
+  --smtp-tls          Enable implicit SSL/TLS on the SMTP port (off by default, like Mailpit)
   --smtp-relay <addr> Forward incoming emails to an upstream SMTP server (host:port)
   --pop3-port <n>     Enable POP3 server on the given port (e.g. 1110)
   --rspamd-url <url>  Rspamd HTTP URL for spam checking (falls back to built-in checker)
