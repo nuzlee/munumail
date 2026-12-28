@@ -201,8 +201,8 @@ Running `munumail` inside a project directory automatically configures SMTP (`12
 
 MunuMail includes an optional **Project Auth** toggle directly in the Web UI for UAT testing with real project email addresses.
 
-- **Default (`Project Auth: OFF`)**: Incoming emails are still captured and stored in memory, but hidden from the inbox list until **Project Auth** is turned **ON**.
-- **Active (`Project Auth: ON`)**: Prompts for a project email login (no password or registration required). Emails are strictly filtered per logged-in recipient (`Rcpt`, `To`, `CC`). The auth bar displays the full email on top, a green `Project Auth: ON` status badge below, and only **Log Keluar** returns to normal mode (`OFF`).
+- **Default (`Login Here`)**: Incoming emails are still captured and stored in memory, but hidden from the inbox list until **Login Here** is clicked and a user signs in.
+- **Active (`Project Auth: ON`)**: Prompts for a project email login (no password or registration required, with a **Back to Normal Mode** button). Emails are strictly filtered per logged-in recipient (`Rcpt`, `To`, `CC`). The auth bar displays the full email on top, a green `Project Auth: ON` status badge below, and only **Sign Out** returns to normal mode.
 - **Auto-Detect MariaDB Users**: Reads `DB_CONNECTION` (`mysql`/`mariadb`), `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` from the current project's `.env` and lists `users.email` via `GET /api/project/users`.
 - **CLI Flag / Env**: `--uat-auth` or `MUNUMAIL_UAT_AUTH=1` starts MunuMail with Project Auth enabled.
 

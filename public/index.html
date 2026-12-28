@@ -982,24 +982,24 @@ authOverlay.id='authOverlay';
 authOverlay.className='hidden';
 authOverlay.innerHTML=`
 <div class="auth-card">
-  <h2 class="auth-title">Log Masuk Projek</h2>
-  <p class="auth-sub" id="authProjectSub">Pilih atau taip emel berdaftar dari projek anda</p>
+  <h2 class="auth-title">Project Login</h2>
+  <p class="auth-sub" id="authProjectSub">Select or type a registered email from your project</p>
   <form id="authForm">
     <div class="auth-field">
-      <label for="authEmail">Emel Pengguna</label>
-      <input id="authEmail" class="auth-input" type="email" list="projectEmailList" placeholder="contoh: ali@syarikat.my" autocomplete="email" required>
+      <label for="authEmail">Email Address</label>
+      <input id="authEmail" class="auth-input" type="email" list="projectEmailList" placeholder="e.g. ali@company.com" autocomplete="email" required>
       <datalist id="projectEmailList"></datalist>
     </div>
     <div id="authErr" class="auth-err"></div>
-    <button id="authSubmit" type="submit" class="auth-btn">Log Masuk</button>
-    <button id="authDisableBtn" type="button" class="auth-tab" style="width:100%;margin-top:8px;background:var(--bg-subtle)">Kembali ke Mod Biasa (Tanpa Login)</button>
+    <button id="authSubmit" type="submit" class="auth-btn">Sign In</button>
+    <button id="authDisableBtn" type="button" class="auth-tab" style="width:100%;margin-top:8px;background:var(--bg-subtle)">Back to Normal Mode</button>
   </form>
 </div>`;
 document.body.appendChild(authOverlay);
 
 const authBar=document.createElement('div');
 authBar.id='authBar';
-authBar.innerHTML=`<div class="auth-bar-top"><span id="authUserEmail"></span><span id="authAdminBadge" class="auth-badge" style="display:none">ADMIN</span></div><div class="auth-bar-bottom"><button id="authToggleBtn" type="button">Project Auth: OFF</button><button id="authLogoutBtn" type="button" style="display:none">Log Keluar</button></div>`;
+authBar.innerHTML=`<div class="auth-bar-top"><span id="authUserEmail"></span><span id="authAdminBadge" class="auth-badge" style="display:none">ADMIN</span></div><div class="auth-bar-bottom"><button id="authToggleBtn" type="button">Login Here</button><button id="authLogoutBtn" type="button" style="display:none">Sign Out</button></div>`;
 document.body.appendChild(authBar);
 
 let activeES=null;
@@ -1028,7 +1028,7 @@ async function loadProjectEmails(){
       list.appendChild(opt);
     });
     if(d.database){
-      $('#authProjectSub').textContent=`Projek: ${d.project} (${d.database}) · ${(d.users||[]).length} emel dikesan`;
+      $('#authProjectSub').textContent=`Project: ${d.project} (${d.database}) · ${(d.users||[]).length} emails detected`;
     }
   }catch{}
 }
@@ -1038,7 +1038,7 @@ function showDefaultMode(){
   authBar.classList.add('is-off');
   $('#authUserEmail').textContent='';
   $('#authAdminBadge').style.display='none';
-  $('#authToggleBtn').textContent='Project Auth: OFF';
+  $('#authToggleBtn').textContent='Login Here';
   $('#authToggleBtn').classList.remove('is-on');
   $('#authToggleBtn').disabled=false;
   $('#authLogoutBtn').style.display='none';
@@ -1096,12 +1096,12 @@ $('#authForm').onsubmit=async(e)=>{
     });
     const d=await r.json().catch(()=>({}));
     if(!r.ok){
-      $('#authErr').textContent=d.error||'Gagal log masuk.';
+      $('#authErr').textContent=d.error||'Sign in failed.';
       return;
     }
     showAuthed(d.user);
   }catch{
-    $('#authErr').textContent='Ralat rangkaian. Sila cuba lagi.';
+    $('#authErr').textContent='Network error. Please try again.';
   }
 };
 

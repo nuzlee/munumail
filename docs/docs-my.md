@@ -201,8 +201,8 @@ Menjalankan `munumail` di dalam direktori projek akan mengkonfigurasi SMTP secar
 
 MunuMail menyertakan butang **Project Auth** terus dalam Web UI untuk ujian UAT menggunakan alamat emel sebenar daripada projek anda.
 
-- **Lalai (`Project Auth: OFF`)**: Emel yang masuk masih diterima dan disimpan dalam memori, tetapi **tidak dipaparkan** sehingga **Project Auth** ditukar kepada **ON**.
-- **Aktif (`Project Auth: ON`)**: Memaparkan skrin **Log Masuk Projek** (tanpa kata laluan dan tanpa pendaftaran). Emel ditapis mengikut penerima yang log masuk (`Rcpt`, `To`, `CC`). Bar auth memaparkan emel penuh di baris atas, lencana hijau `Project Auth: ON` di baris bawah, dan hanya **Log Keluar** boleh kembali ke mod biasa (`OFF`).
+- **Lalai (`Login Here`)**: Emel yang masuk masih diterima dan disimpan dalam memori, tetapi **tidak dipaparkan** sehingga **Login Here** diklik dan pengguna log masuk.
+- **Aktif (`Project Auth: ON`)**: Memaparkan skrin **Project Login** (tanpa kata laluan dan tanpa pendaftaran, dengan butang **Back to Normal Mode**). Emel ditapis mengikut penerima yang log masuk (`Rcpt`, `To`, `CC`). Bar auth memaparkan emel penuh di baris atas, lencana hijau `Project Auth: ON` di baris bawah, dan hanya **Sign Out** boleh kembali ke mod biasa.
 - **Auto-Detect Pengguna MariaDB**: Membaca `DB_CONNECTION` (`mysql`/`mariadb`), `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` daripada `.env` projek semasa dan menyenaraikan `users.email` melalui `GET /api/project/users`.
 - **Flag CLI / Env**: `--uat-auth` atau `MUNUMAIL_UAT_AUTH=1` untuk memulakan MunuMail dengan Project Auth aktif.
 
