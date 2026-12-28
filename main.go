@@ -236,15 +236,15 @@ func main() {
 	if hostDisplay == "0.0.0.0" {
 		hostDisplay = "localhost"
 	}
-	hasHosts := hasHostsEntry()
+	hostsName := hostsEntryName()
 	uiURL := fmt.Sprintf("http://%s:%d", hostDisplay, o.HTTPPort)
-	if hasHosts {
-		uiURL = fmt.Sprintf("http://munumail:%d", o.HTTPPort)
+	if hostsName != "" {
+		uiURL = fmt.Sprintf("http://%s:%d", hostsName, o.HTTPPort)
 	}
 
 	fmt.Printf("\n  munumail ready\n  SMTP  %s:%d\n  UI    http://%s:%d", o.Host, o.SMTPPort, hostDisplay, o.HTTPPort)
-	if hasHosts {
-		fmt.Printf("\n        http://munumail:%d", o.HTTPPort)
+	if hostsName != "" {
+		fmt.Printf("\n        http://%s:%d", hostsName, o.HTTPPort)
 	}
 	fmt.Print("\n\n")
 

@@ -611,13 +611,20 @@ func hostsFilePath() string {
 	return "/etc/hosts"
 }
 
-func hasHostsEntry() bool {
+func hostsEntryName() string {
 	b, err := os.ReadFile(hostsFilePath())
 	if err != nil {
-		return false
+		return ""
 	}
-	re := regexp.MustCompile(`(?m)^\s*127\.0\.0\.1\s+.*\bmunumail\b`)
-	return re.Match(b)
+	re := regexp.MustCompile(`(?m)^\s*127\.0\.0\.1\s+(munumail(?:\.[a-zA-Z0-9-]+)*)\b`)
+	if m := re.FindSubmatch(b); len(m) > 1 {
+		return string(m[1])
+	}
+	return ""
+}
+
+func hasHostsEntry() bool {
+	return hostsEntryName() != ""
 }
 
 func fileExists(p string) bool {
