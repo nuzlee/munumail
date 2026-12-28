@@ -148,6 +148,9 @@ Running `munumail` inside a project directory automatically configures SMTP (`12
 | `--no-kill` | – | – | Skip stopping conflicting processes on target ports |
 | `--no-open` | – | – | Do not open browser automatically |
 | `--background` | – | – | Run silently in background |
+| `--watch-laragon` | – | – | Auto-stop when `laragon.exe` exits (Windows) |
+| `--watch-xampp` | – | – | Auto-stop when `xampp-control.exe` exits (Windows) |
+| `--watch-devbox` | – | – | Auto-stop when `devbox.exe` / `devboxpro.exe` exits (Windows) |
 | `--update` | – | – | Download and install latest GitHub release |
 | `--install` | – | – | Install to Laragon & add to `PATH` (Windows) |
 | `--autostart` / `--remove-autostart` | – | – | Add / remove Laragon auto-run (Windows) |

@@ -148,6 +148,9 @@ Menjalankan `munumail` di dalam direktori projek akan mengkonfigurasi SMTP secar
 | `--no-kill` | – | – | Langkau menghentikan proses yang bercanggah pada port sasaran |
 | `--no-open` | – | – | Jangan buka pelayar secara automatik |
 | `--background` | – | – | Jalankan secara senyap di latar belakang |
+| `--watch-laragon` | – | – | Auto-henti apabila `laragon.exe` ditutup (Windows) |
+| `--watch-xampp` | – | – | Auto-henti apabila `xampp-control.exe` ditutup (Windows) |
+| `--watch-devbox` | – | – | Auto-henti apabila `devbox.exe` / `devboxpro.exe` ditutup (Windows) |
 | `--update` | – | – | Muat turun dan pasang keluaran GitHub terkini |
 | `--install` | – | – | Pasang ke Laragon & tambah ke `PATH` (Windows) |
 | `--autostart` / `--remove-autostart` | – | – | Tambah / buang auto-jalan Laragon (Windows) |
