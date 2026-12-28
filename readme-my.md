@@ -49,6 +49,9 @@ munumail
 # Kemas kini kendiri
 munumail --update
 
+# Nyahpasang
+munumail --uninstall
+
 # Urus mail relay tempatan yang bertindih
 munumail --list-relays
 munumail --disable-relays

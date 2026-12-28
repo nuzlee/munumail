@@ -49,6 +49,9 @@ munumail
 # Self-update
 munumail --update
 
+# Uninstall
+munumail --uninstall
+
 # Manage conflicting local mail relays
 munumail --list-relays
 munumail --disable-relays
