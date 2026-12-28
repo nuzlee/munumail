@@ -195,3 +195,23 @@ Running `munumail` inside a project directory automatically configures SMTP (`12
 - Designed for **local development only**, not production mail delivery.
 - Keep `--host` at `127.0.0.1` unless running inside Docker or a trusted LAN.
 - If exposing over a network, enable `--ui-auth user:pass` and `--ui-tls`.
+
+
+## Project Auth (UAT Mode)
+
+MunuMail includes an optional **Project Auth** toggle directly in the Web UI for UAT testing with real project email addresses.
+
+- **Default (`Project Auth: OFF`)**: Incoming emails are still captured and stored in memory, but hidden from the inbox list until **Project Auth** is turned **ON**.
+- **Active (`Project Auth: ON`)**: Prompts for a project email login (no password or registration required). Emails are strictly filtered per logged-in recipient (`Rcpt`, `To`, `CC`).
+- **Auto-Detect MariaDB Users**: Reads `DB_CONNECTION` (`mysql`/`mariadb`), `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` from the current project's `.env` and lists `users.email` via `GET /api/project/users`.
+- **CLI Flag / Env**: `--uat-auth` or `MUNUMAIL_UAT_AUTH=1` starts MunuMail with Project Auth enabled.
+
+### Auth & Project Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/auth/me` | Returns `{ authEnabled, user, domain }` |
+| `POST` | `/api/auth/toggle` | Enables or disables Project Auth live (`{ enabled }`) |
+| `POST` | `/api/auth/project-login` | Logs in with a project email (`{ email }`) |
+| `POST` | `/api/auth/logout` | Clears the active session |
+| `GET` | `/api/project/users` | Auto-detects `users.email` from `.env` MariaDB/MySQL |

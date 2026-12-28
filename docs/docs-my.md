@@ -195,3 +195,23 @@ Menjalankan `munumail` di dalam direktori projek akan mengkonfigurasi SMTP secar
 - Direka untuk **pembangunan tempatan sahaja**, bukan penghantaran e-mel pengeluaran.
 - Kekalkan `--host` pada `127.0.0.1` melainkan berjalan dalam Docker atau LAN yang dipercayai.
 - Jika didedahkan melalui rangkaian, dayakan `--ui-auth user:pass` dan `--ui-tls`.
+
+
+## Project Auth (Mod UAT)
+
+MunuMail menyertakan butang **Project Auth** terus dalam Web UI untuk ujian UAT menggunakan alamat emel sebenar daripada projek anda.
+
+- **Lalai (`Project Auth: OFF`)**: Emel yang masuk masih diterima dan disimpan dalam memori, tetapi **tidak dipaparkan** sehingga **Project Auth** ditukar kepada **ON**.
+- **Aktif (`Project Auth: ON`)**: Memaparkan skrin **Log Masuk Projek** (tanpa kata laluan dan tanpa pendaftaran). Emel ditapis mengikut penerima yang log masuk (`Rcpt`, `To`, `CC`).
+- **Auto-Detect Pengguna MariaDB**: Membaca `DB_CONNECTION` (`mysql`/`mariadb`), `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` daripada `.env` projek semasa dan menyenaraikan `users.email` melalui `GET /api/project/users`.
+- **Flag CLI / Env**: `--uat-auth` atau `MUNUMAIL_UAT_AUTH=1` untuk memulakan MunuMail dengan Project Auth aktif.
+
+### Endpoint Auth & Projek
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| `GET` | `/api/auth/me` | Memulangkan `{ authEnabled, user, domain }` |
+| `POST` | `/api/auth/toggle` | Hidup/matikan Project Auth secara langsung (`{ enabled }`) |
+| `POST` | `/api/auth/project-login` | Log masuk menggunakan emel projek (`{ email }`) |
+| `POST` | `/api/auth/logout` | Log keluar sesi semasa |
+| `GET` | `/api/project/users` | Auto-detect `users.email` dari MariaDB/MySQL melalui `.env` |

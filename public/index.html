@@ -939,7 +939,179 @@ function connect(){
   es.addEventListener('settings',e=>{const d=JSON.parse(e.data);persistEnabled=!!d.persist;applyPersist()});
 }
 async function load(){try{const r=await fetch('/api/messages');if(r.ok){msgs=await r.json();renderList()}}catch{}}
-renderList();renderDetail();connect();
+renderList();renderDetail();
+
+// --- UAT Auth (@staging.my) ---
+const authStyle=document.createElement('style');
+authStyle.textContent=`
+#authOverlay{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}
+#authOverlay.hidden{display:none}
+.auth-card{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:24px;box-shadow:var(--shadow-frame)}
+.auth-title{font-size:20px;font-weight:700;margin:0 0 4px;color:var(--ink)}
+.auth-sub{font-size:12.5px;color:var(--muted);margin:0 0 18px}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg-subtle);padding:4px;border-radius:var(--radius-sm);margin-bottom:16px}
+.auth-tab{border:0;background:transparent;color:var(--muted);font-family:inherit;font-size:12.5px;font-weight:600;padding:8px;border-radius:6px;cursor:pointer}
+.auth-tab.active{background:var(--panel);color:var(--ink);box-shadow:var(--shadow-sm)}
+.auth-field{margin-bottom:12px}
+.auth-field label{display:block;font-size:12px;font-weight:600;color:var(--ink-secondary);margin-bottom:4px}
+.auth-email-wrap{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel);overflow:hidden}
+.auth-email-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
+.auth-email-wrap input{flex:1;border:0;outline:0;background:transparent;color:var(--ink);padding:9px 10px;font-family:inherit;font-size:13px;min-width:0}
+.auth-domain{padding:0 10px;font-size:12.5px;font-weight:600;color:var(--muted);background:var(--bg-subtle);height:38px;display:flex;align-items:center;border-left:1px solid var(--line)}
+.auth-input{width:100%;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel);color:var(--ink);padding:9px 10px;font-family:inherit;font-size:13px;outline:0}
+.auth-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
+.auth-err{color:var(--danger);font-size:12px;min-height:18px;margin-bottom:8px}
+.auth-btn{width:100%;border:0;border-radius:var(--radius-sm);background:var(--accent);color:#fff;font-family:inherit;font-size:13px;font-weight:600;padding:10px;cursor:pointer}
+.auth-btn:hover{background:var(--accent-hover)}
+.auth-hint{font-size:11.5px;color:var(--muted);margin-top:12px;text-align:center}
+#authBar{position:fixed;bottom:20px;left:20px;z-index:500;display:flex;align-items:center;gap:6px;width:374px;max-width:calc(100vw - 40px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 8px;box-shadow:var(--shadow-sm);font-size:11.5px;overflow:hidden}
+#authBar.hidden{display:none}
+#authUserEmail{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-secondary);font-weight:500}
+#authBar .auth-badge{flex-shrink:0;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+#authBar button{flex-shrink:0;border:1px solid var(--line);background:var(--bg-subtle);color:var(--ink-secondary);font-family:inherit;font-size:11px;font-weight:600;border-radius:8px;padding:4px 8px;cursor:pointer;white-space:nowrap}
+#authBar button:hover{color:var(--danger);border-color:var(--danger)}
+`;
+document.head.appendChild(authStyle);
+
+const authOverlay=document.createElement('div');
+authOverlay.id='authOverlay';
+authOverlay.className='hidden';
+authOverlay.innerHTML=`
+<div class="auth-card">
+  <h2 class="auth-title">Log Masuk Projek</h2>
+  <p class="auth-sub" id="authProjectSub">Pilih atau taip emel berdaftar dari projek anda</p>
+  <form id="authForm">
+    <div class="auth-field">
+      <label for="authEmail">Emel Pengguna</label>
+      <input id="authEmail" class="auth-input" type="email" list="projectEmailList" placeholder="contoh: ali@syarikat.my" autocomplete="email" required>
+      <datalist id="projectEmailList"></datalist>
+    </div>
+    <div id="authErr" class="auth-err"></div>
+    <button id="authSubmit" type="submit" class="auth-btn">Log Masuk</button>
+    <button id="authDisableBtn" type="button" class="auth-tab" style="width:100%;margin-top:8px;background:var(--bg-subtle)">Kembali ke Mod Biasa (Tanpa Login)</button>
+  </form>
+</div>`;
+document.body.appendChild(authOverlay);
+
+const authBar=document.createElement('div');
+authBar.id='authBar';
+authBar.innerHTML=`<span id="authUserEmail"></span><span id="authAdminBadge" class="auth-badge" style="display:none">ADMIN</span><button id="authToggleBtn" type="button">Project Auth: OFF</button><button id="authLogoutBtn" type="button" style="display:none">Log Keluar</button>`;
+document.body.appendChild(authBar);
+
+let activeES=null;
+connect=function(){
+  if(activeES){try{activeES.close()}catch{}activeES=null}
+  const es=new EventSource('/api/events');
+  activeES=es;
+  es.onopen=()=>{$('#liveWrap').classList.remove('off');$('#liveText').textContent='Live';load();loadSettings()};
+  es.onerror=()=>{$('#liveWrap').classList.add('off');$('#liveText').textContent='Offline'};
+  es.addEventListener('new',e=>{msgs.unshift(JSON.parse(e.data));renderList()});
+  es.addEventListener('delete',e=>{const{id}=JSON.parse(e.data);msgs=msgs.filter(m=>m.id!==id);if(sel===id){sel=cur=null;renderDetail();document.body.classList.remove('open')}renderList()});
+  es.addEventListener('clear',()=>{msgs=[];sel=cur=null;renderList();renderDetail();document.body.classList.remove('open')});
+  es.addEventListener('settings',e=>{const d=JSON.parse(e.data);persistEnabled=!!d.persist;applyPersist()});
+};
+
+async function loadProjectEmails(){
+  try{
+    const r=await fetch('/api/project/users');
+    if(!r.ok)return;
+    const d=await r.json();
+    const list=$('#projectEmailList');
+    list.innerHTML='';
+    (d.users||[]).forEach(email=>{
+      const opt=document.createElement('option');
+      opt.value=email;
+      list.appendChild(opt);
+    });
+    if(d.database){
+      $('#authProjectSub').textContent=`Projek: ${d.project} (${d.database}) · ${(d.users||[]).length} emel dikesan`;
+    }
+  }catch{}
+}
+
+function showDefaultMode(){
+  authOverlay.classList.add('hidden');
+  $('#authUserEmail').textContent='';
+  $('#authAdminBadge').style.display='none';
+  $('#authToggleBtn').textContent='Project Auth: OFF';
+  $('#authLogoutBtn').style.display='none';
+  connect();
+}
+
+function showAuthed(user){
+  authOverlay.classList.add('hidden');
+  $('#authUserEmail').textContent=user.email;
+  $('#authAdminBadge').style.display=user.isAdmin?'inline-block':'none';
+  $('#authToggleBtn').textContent='Project Auth: ON';
+  $('#authLogoutBtn').style.display='inline-block';
+  connect();
+}
+
+function showUnauthed(){
+  if(activeES){try{activeES.close()}catch{}activeES=null}
+  msgs=[];sel=cur=null;renderList();renderDetail();
+  document.body.classList.remove('open');
+  authOverlay.classList.remove('hidden');
+  loadProjectEmails();
+}
+
+$('#authToggleBtn').onclick=async()=>{
+  const isOn=$('#authToggleBtn').textContent.includes('ON');
+  const r=await fetch('/api/auth/toggle',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({enabled:!isOn})
+  });
+  if(r.ok){
+    const d=await r.json();
+    if(d.authEnabled){showUnauthed()}
+    else{showDefaultMode()}
+  }
+};
+
+$('#authDisableBtn').onclick=async()=>{
+  await fetch('/api/auth/toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:false})});
+  showDefaultMode();
+};
+
+$('#authForm').onsubmit=async(e)=>{
+  e.preventDefault();
+  $('#authErr').textContent='';
+  const email=$('#authEmail').value.trim();
+  try{
+    const r=await fetch('/api/auth/project-login',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){
+      $('#authErr').textContent=d.error||'Gagal log masuk.';
+      return;
+    }
+    showAuthed(d.user);
+  }catch{
+    $('#authErr').textContent='Ralat rangkaian. Sila cuba lagi.';
+  }
+};
+
+$('#authLogoutBtn').onclick=async()=>{
+  try{await fetch('/api/auth/logout',{method:'POST'})}catch{}
+  showUnauthed();
+};
+
+(async()=>{
+  try{
+    const r=await fetch('/api/auth/me');
+    if(r.ok){
+      const d=await r.json();
+      if(d.authEnabled===false){showDefaultMode()}
+      else{showAuthed(d.user)}
+    }else{
+      showUnauthed();
+    }
+  }catch{showDefaultMode()}
+})();
 
 (() => {
   const link = document.querySelector('link[rel="icon"]');

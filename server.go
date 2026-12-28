@@ -45,6 +45,7 @@ type Message struct {
 	Headers     []string     `json:"headers"`
 	Attachments []Attachment `json:"attachments"`
 	Tags        []string     `json:"tags"`
+	AuthOnly    bool         `json:"-"`
 }
 
 type MessageSummary struct {
@@ -122,10 +123,11 @@ type AppServer struct {
 	webhookURL string
 	smtpRelay  string
 	rspamdURL  string
+	uatAuth    bool
 	store      *Store
 
 	sseMu   sync.Mutex
-	clients map[chan string]struct{}
+	clients map[chan string]*User
 
 	smtp *smtpServer
 	pop3 *pop3Server
@@ -144,8 +146,9 @@ func startServers(cfg Options) (*AppServer, error) {
 		webhookURL: cfg.WebhookURL,
 		smtpRelay:  cfg.SMTPRelay,
 		rspamdURL:  cfg.RspamdURL,
+		uatAuth:    cfg.UATAuth,
 		store:      store,
-		clients:    make(map[chan string]struct{}),
+		clients:    make(map[chan string]*User),
 	}
 	if app.persist {
 		if loaded, err := store.LoadMessages(cfg.Max); err == nil {
@@ -234,12 +237,41 @@ func startServers(cfg Options) (*AppServer, error) {
 			return
 		}
 
+		if len(parts) >= 2 && parts[1] == "auth" {
+			action := ""
+			if len(parts) >= 3 {
+				action = parts[2]
+			}
+			app.handleAuth(w, r, action)
+			return
+		}
+
+		if len(parts) >= 3 && parts[1] == "project" && parts[2] == "users" {
+			app.handleProjectUsers(w, r)
+			return
+		}
+
+		var user *User
+		if app.uatAuth {
+			user = app.currentUser(r)
+			if user == nil {
+				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required"})
+				return
+			}
+		} else {
+			user = &User{Email: uatAdminEmail, IsAdmin: true}
+		}
+
 		if len(parts) >= 2 && parts[1] == "events" {
-			app.handleSSE(w, r)
+			app.handleSSE(w, r, user)
 			return
 		}
 
 		if len(parts) >= 2 && parts[1] == "settings" {
+			if r.Method == http.MethodPost && !user.IsAdmin {
+				writeJSON(w, http.StatusForbidden, map[string]string{"error": "Akses admin sahaja"})
+				return
+			}
 			app.handleSettings(w, r)
 			return
 		}
@@ -253,21 +285,50 @@ func startServers(cfg Options) (*AppServer, error) {
 			switch r.Method {
 			case http.MethodGet:
 				app.mu.RLock()
-				out := make([]MessageSummary, len(app.messages))
-				for i, m := range app.messages {
-					out[i] = m.summary()
+				out := make([]MessageSummary, 0, len(app.messages))
+				if app.uatAuth {
+					for _, m := range app.messages {
+						if messageVisibleTo(m, user) {
+							out = append(out, m.summary())
+						}
+					}
 				}
 				app.mu.RUnlock()
 				writeJSON(w, http.StatusOK, out)
 			case http.MethodDelete:
 				app.mu.Lock()
-				app.messages = nil
 				persist := app.persist
+				var deletedIDs []string
+				if user.IsAdmin {
+					app.messages = nil
+				} else {
+					kept := make([]*Message, 0, len(app.messages))
+					for _, m := range app.messages {
+						if messageVisibleTo(m, user) {
+							deletedIDs = append(deletedIDs, m.ID)
+						} else {
+							kept = append(kept, m)
+						}
+					}
+					app.messages = kept
+				}
 				app.mu.Unlock()
 				if persist {
-					_ = app.store.ClearMessages()
+					if user.IsAdmin {
+						_ = app.store.ClearMessages()
+					} else {
+						for _, id := range deletedIDs {
+							_ = app.store.DeleteMessage(id)
+						}
+					}
 				}
-				app.emit("clear", map[string]any{})
+				if user.IsAdmin {
+					app.emit("clear", map[string]any{})
+				} else {
+					for _, id := range deletedIDs {
+						app.emit("delete", map[string]string{"id": id})
+					}
+				}
 				writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 			default:
 				writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
@@ -422,13 +483,19 @@ func startServers(cfg Options) (*AppServer, error) {
 			app.mu.RLock()
 			m := app.findLocked(id)
 			app.mu.RUnlock()
-			if m == nil {
+			if m == nil || !messageVisibleTo(m, user) {
 				writeJSON(w, http.StatusNotFound, map[string]string{"error": "Message not found"})
 				return
 			}
 			writeJSON(w, http.StatusOK, m)
 		case http.MethodDelete:
 			app.mu.Lock()
+			m := app.findLocked(id)
+			if m == nil || !messageVisibleTo(m, user) {
+				app.mu.Unlock()
+				writeJSON(w, http.StatusNotFound, map[string]string{"error": "Message not found"})
+				return
+			}
 			deleted := app.deleteLocked(id)
 			persist := app.persist
 			app.mu.Unlock()
@@ -472,6 +539,7 @@ func startServers(cfg Options) (*AppServer, error) {
 
 func (a *AppServer) addMessage(m *Message) {
 	a.mu.Lock()
+	m.AuthOnly = a.uatAuth
 	a.messages = append([]*Message{m}, a.messages...)
 	if len(a.messages) > a.max {
 		a.messages = a.messages[:a.max]
@@ -481,7 +549,7 @@ func (a *AppServer) addMessage(m *Message) {
 	if persist {
 		_ = a.store.SaveMessage(m, a.max)
 	}
-	a.emit("new", m.summary())
+	a.emitForMessage("new", m, m.summary())
 	if a.webhookURL != "" {
 		go a.sendWebhook(m)
 	}
@@ -573,7 +641,29 @@ func (a *AppServer) emit(event string, data any) {
 	a.sseMu.Unlock()
 }
 
-func (a *AppServer) handleSSE(w http.ResponseWriter, r *http.Request) {
+func (a *AppServer) emitForMessage(event string, m *Message, data any) {
+	b, err := json.Marshal(data)
+	if err != nil {
+		return
+	}
+	payload := fmt.Sprintf("event: %s\ndata: %s\n\n", event, string(b))
+	a.mu.RLock()
+	authOn := a.uatAuth
+	a.mu.RUnlock()
+	a.sseMu.Lock()
+	for ch, u := range a.clients {
+		if !authOn || !messageVisibleTo(m, u) {
+			continue
+		}
+		select {
+		case ch <- payload:
+		default:
+		}
+	}
+	a.sseMu.Unlock()
+}
+
+func (a *AppServer) handleSSE(w http.ResponseWriter, r *http.Request, user *User) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		http.Error(w, "Streaming unsupported", http.StatusInternalServerError)
@@ -587,7 +677,7 @@ func (a *AppServer) handleSSE(w http.ResponseWriter, r *http.Request) {
 
 	ch := make(chan string, 16)
 	a.sseMu.Lock()
-	a.clients[ch] = struct{}{}
+	a.clients[ch] = user
 	a.sseMu.Unlock()
 
 	defer func() {

@@ -69,6 +69,17 @@ CREATE TABLE IF NOT EXISTS messages (
 	created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_messages_created_at ON messages(created_at DESC);
+CREATE TABLE IF NOT EXISTS users (
+	email TEXT PRIMARY KEY,
+	password_hash TEXT NOT NULL,
+	is_admin INTEGER NOT NULL DEFAULT 0,
+	created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+	token TEXT PRIMARY KEY,
+	email TEXT NOT NULL,
+	expires_at INTEGER NOT NULL
+);
 `
 	if _, err := db.Exec(schema); err != nil {
 		_ = db.Close()

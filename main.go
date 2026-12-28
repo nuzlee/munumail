@@ -25,6 +25,7 @@ type Options struct {
 	RspamdURL        string
 	UIAuth           string
 	UITLS            bool
+	UATAuth          bool
 	AutoConfig       bool
 	AutoKill         bool
 	AutoOpen         bool
@@ -71,6 +72,7 @@ func parseArgs() Options {
 		RspamdURL:  envStr("MUNUMAIL_RSPAMD_URL", ""),
 		UIAuth:     envStr("MUNUMAIL_UI_AUTH", ""),
 		UITLS:      os.Getenv("MUNUMAIL_UI_TLS") == "1" || os.Getenv("MUNUMAIL_UI_TLS") == "true",
+		UATAuth:    os.Getenv("MUNUMAIL_UAT_AUTH") == "1" || os.Getenv("MUNUMAIL_UAT_AUTH") == "true",
 		AutoConfig: os.Getenv("MUNUMAIL_NO_CONFIG") == "",
 		AutoKill:   true,
 		AutoOpen:   os.Getenv("CI") == "",
@@ -117,6 +119,8 @@ func parseArgs() Options {
 			}
 		case "--smtp-tls":
 			o.SMTPTLS = true
+		case "--uat-auth":
+			o.UATAuth = true
 		case "--pop3-port":
 			if i+1 < len(args) {
 				i++
