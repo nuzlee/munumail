@@ -35,6 +35,7 @@ type Options struct {
 	WatchDevBox      bool
 	Update           bool
 	Install          bool
+	Uninstall        bool
 	InstallAutostart bool
 	RemoveAutostart  bool
 	ListRelays       bool
@@ -163,6 +164,8 @@ func parseArgs() Options {
 			o.Update = true
 		case "--install":
 			o.Install = true
+		case "--uninstall":
+			o.Uninstall = true
 		case "--autostart":
 			o.InstallAutostart = true
 		case "--remove-autostart":
@@ -220,7 +223,16 @@ func main() {
 		os.Exit(0)
 	}
 
+	if o.Uninstall {
+		handleUninstall(o)
+	}
+
 	if o.Install {
+		smtpHost := o.Host
+		if ensureHostsEntry("munumail") {
+			smtpHost = "munumail"
+		}
+		promptAndConfigWWWProjects(smtpHost, o.SMTPPort)
 		handleInstall(o)
 	}
 

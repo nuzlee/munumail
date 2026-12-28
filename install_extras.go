@@ -1,0 +1,224 @@
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+)
+
+func ensureHostsEntry(hostname string) bool {
+	hp := hostsFilePath()
+	raw, err := os.ReadFile(hp)
+	if err != nil {
+		fmt.Printf("  Hosts: tidak dapat membaca %s (%v)\n", hp, err)
+		return false
+	}
+	content := string(raw)
+	for _, line := range strings.Split(content, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		fields := strings.Fields(trimmed)
+		for _, f := range fields[1:] {
+			if strings.EqualFold(f, hostname) {
+				fmt.Printf("  Hosts: 127.0.0.1 %s sudah wujud dalam %s\n", hostname, hp)
+				return true
+			}
+		}
+	}
+	entry := fmt.Sprintf("\r\n127.0.0.1 %s\r\n", hostname)
+	if runtime.GOOS != "windows" {
+		entry = fmt.Sprintf("\n127.0.0.1 %s\n", hostname)
+	}
+	f, err := os.OpenFile(hp, os.O_APPEND|os.O_WRONLY, 0644)
+	if err != nil {
+		fmt.Printf("  Hosts: gagal tambah 127.0.0.1 %s ke %s (jalankan sebagai Administrator/sudo): %v\n", hostname, hp, err)
+		return false
+	}
+	defer f.Close()
+	if _, err := f.WriteString(entry); err != nil {
+		fmt.Printf("  Hosts: gagal tulis ke %s: %v\n", hp, err)
+		return false
+	}
+	fmt.Printf("  Hosts: ditambah 127.0.0.1 %s ke %s\n", hostname, hp)
+	return true
+}
+
+func removeHostsEntry(hostname string) {
+	hp := hostsFilePath()
+	raw, err := os.ReadFile(hp)
+	if err != nil {
+		fmt.Printf("  Hosts: tidak dapat membaca %s (%v)\n", hp, err)
+		return
+	}
+	newline := "\n"
+	if strings.Contains(string(raw), "\r\n") {
+		newline = "\r\n"
+	}
+	lines := strings.Split(strings.ReplaceAll(string(raw), "\r\n", "\n"), "\n")
+	var kept []string
+	removed := false
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed != "" && !strings.HasPrefix(trimmed, "#") {
+			fields := strings.Fields(trimmed)
+			isMatch := false
+			for _, f := range fields[1:] {
+				if strings.EqualFold(f, hostname) {
+					isMatch = true
+					break
+				}
+			}
+			if isMatch {
+				removed = true
+				continue
+			}
+		}
+		kept = append(kept, line)
+	}
+	if !removed {
+		fmt.Printf("  Hosts: tiada entri %s dalam %s\n", hostname, hp)
+		return
+	}
+	if err := os.WriteFile(hp, []byte(strings.Join(kept, newline)), 0644); err != nil {
+		fmt.Printf("  Hosts: gagal buang %s dari %s (jalankan sebagai Administrator/sudo): %v\n", hostname, hp, err)
+		return
+	}
+	fmt.Printf("  Hosts: dibuang entri %s dari %s\n", hostname, hp)
+}
+
+func handleUninstall(o Options) {
+	fmt.Println("Uninstalling MunuMail...")
+	removeHostsEntry("munumail")
+	if root := detectLaragonDir(); root != "" {
+		targetDir := filepath.Join(root, "bin", "munumail")
+		if exePath, err := os.Executable(); err == nil {
+			exeDir := filepath.Dir(exePath)
+			if !strings.EqualFold(filepath.Clean(exeDir), filepath.Clean(targetDir)) {
+				if err := os.RemoveAll(targetDir); err == nil {
+					fmt.Printf("  Uninstall: dipadam %s\n", targetDir)
+				}
+			} else {
+				fmt.Printf("  Uninstall: sila padam folder %s secara manual selepas keluar.\n", targetDir)
+			}
+		}
+	}
+	relaysOpt := o
+	relaysOpt.ListRelays = false
+	relaysOpt.DisableRelays = false
+	relaysOpt.EnableRelays = true
+	handleRelays(relaysOpt)
+	o.RemoveAutostart = true
+	handleAutostart(o)
+	fmt.Println("Uninstall selesai.")
+	os.Exit(0)
+}
+
+func updateEnvMail(envPath, smtpHost string, smtpPort int) error {
+	raw, err := os.ReadFile(envPath)
+	if err != nil {
+		return err
+	}
+	newline := "\n"
+	if strings.Contains(string(raw), "\r\n") {
+		newline = "\r\n"
+	}
+	lines := strings.Split(strings.ReplaceAll(string(raw), "\r\n", "\n"), "\n")
+	want := map[string]string{
+		"MAIL_MAILER": "smtp",
+		"MAIL_HOST":   smtpHost,
+		"MAIL_PORT":   strconv.Itoa(smtpPort),
+	}
+	found := map[string]bool{}
+	for i, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		k, _, ok := strings.Cut(trimmed, "=")
+		if !ok {
+			continue
+		}
+		k = strings.TrimSpace(k)
+		if val, exists := want[k]; exists {
+			lines[i] = fmt.Sprintf("%s=%s", k, val)
+			found[k] = true
+		}
+	}
+	for _, k := range []string{"MAIL_MAILER", "MAIL_HOST", "MAIL_PORT"} {
+		if !found[k] {
+			lines = append(lines, fmt.Sprintf("%s=%s", k, want[k]))
+		}
+	}
+	return os.WriteFile(envPath, []byte(strings.Join(lines, newline)), 0644)
+}
+
+func promptAndConfigWWWProjects(smtpHost string, smtpPort int) {
+	root := detectLaragonDir()
+	if root == "" {
+		return
+	}
+	wwwDir := filepath.Join(root, "www")
+	entries, err := os.ReadDir(wwwDir)
+	if err != nil {
+		return
+	}
+	var projects []string
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		envPath := filepath.Join(wwwDir, e.Name(), ".env")
+		if _, err := os.Stat(envPath); err == nil {
+			projects = append(projects, e.Name())
+		}
+	}
+	if len(projects) == 0 {
+		return
+	}
+
+	fmt.Printf("\n  Projek dengan .env ditemui dalam %s:\n", wwwDir)
+	for i, p := range projects {
+		fmt.Printf("    [%d] %s\n", i+1, p)
+	}
+	fmt.Printf("\n  Auto-config MAIL_HOST=%s & MAIL_PORT=%d? (a = semua, contoh '1,3' = pilihan, Enter = langkau): ", smtpHost, smtpPort)
+	reader := bufio.NewReader(os.Stdin)
+	choice, _ := reader.ReadString('\n')
+	choice = strings.TrimSpace(strings.ToLower(choice))
+	if choice == "" || choice == "n" || choice == "no" {
+		fmt.Println("  Dilangkau.")
+		return
+	}
+
+	var selected []string
+	if choice == "a" || choice == "all" || choice == "y" || choice == "yes" {
+		selected = projects
+	} else {
+		seen := map[int]bool{}
+		for _, part := range strings.Split(choice, ",") {
+			idx, err := strconv.Atoi(strings.TrimSpace(part))
+			if err != nil || idx < 1 || idx > len(projects) || seen[idx] {
+				continue
+			}
+			seen[idx] = true
+			selected = append(selected, projects[idx-1])
+		}
+	}
+	if len(selected) == 0 {
+		fmt.Println("  Tiada projek dipilih.")
+		return
+	}
+	for _, p := range selected {
+		envPath := filepath.Join(wwwDir, p, ".env")
+		if err := updateEnvMail(envPath, smtpHost, smtpPort); err != nil {
+			fmt.Printf("  Gagal kemas kini %s: %v\n", envPath, err)
+		} else {
+			fmt.Printf("  Auto-config: %s (.env dikemas kini)\n", p)
+		}
+	}
+}

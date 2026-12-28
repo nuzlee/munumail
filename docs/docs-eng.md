@@ -215,3 +215,15 @@ MunuMail includes an optional **Project Auth** toggle directly in the Web UI for
 | `POST` | `/api/auth/project-login` | Logs in with a project email (`{ email }`) |
 | `POST` | `/api/auth/logout` | Clears the active session |
 | `GET` | `/api/project/users` | Auto-detects `users.email` from `.env` MariaDB/MySQL |
+
+## Install & Uninstall
+
+- **`munumail --install`**:
+  - Detects the actual Laragon directory automatically (`C:`, `D:`, `E:`, or `F:`).
+  - Checks and adds `127.0.0.1 munumail` to the system `hosts` file (requires Administrator on Windows or `sudo` on Linux/macOS).
+  - Scans `<laragon>\www\*` for folders with `.env`, lists them, and asks whether to auto-configure all projects, selected projects (e.g. `1,3`), or skip.
+  - Writes `MAIL_MAILER=smtp`, `MAIL_HOST=munumail` (or `127.0.0.1` if `hosts` could not be updated), and `MAIL_PORT=2106`.
+- **`munumail --uninstall`**:
+  - Removes `127.0.0.1 munumail` from the system `hosts` file.
+  - Removes the Laragon `Procfile` auto-run entry.
+  - Deletes `<laragon>\bin\munumail` when run from outside that directory.
