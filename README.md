@@ -12,6 +12,8 @@ Capture, preview, test, and manage emails during development — no real mail se
 
 ### Windows (Laragon / XAMPP / DevBox Pro)
 
+> Run your terminal as **Administrator** so `hosts` (`127.0.0.1 munumail`) can be updated automatically.
+
 **PowerShell**
 
 ```powershell

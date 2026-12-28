@@ -218,6 +218,8 @@ MunuMail menyertakan butang **Project Auth** terus dalam Web UI untuk ujian UAT 
 
 ## Pemasangan & Nyahpasang (`--install` / `--uninstall`)
 
+> Di Windows, jalankan terminal sebagai **Administrator** supaya MunuMail boleh mengemas kini fail `hosts` sistem secara automatik.
+
 - **`munumail --install`**:
   - Memaparkan pilihan bahasa (`English` / `Bahasa Melayu`).
   - Mengesan lokasi sebenar Laragon secara automatik (`C:`, `D:`, `E:`, atau `F:`).

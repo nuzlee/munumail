@@ -218,6 +218,8 @@ MunuMail includes an optional **Project Auth** toggle directly in the Web UI for
 
 ## Install & Uninstall
 
+> On Windows, run your terminal as **Administrator** so MunuMail can update the system `hosts` file automatically.
+
 - **`munumail --install`**:
   - Prompts for language (`English` / `Bahasa Melayu`).
   - Detects the actual Laragon directory automatically (`C:`, `D:`, `E:`, or `F:`).
