@@ -28,7 +28,7 @@ curl.exe -fL "https://github.com/nuzlee/munumail/releases/latest/download/munuma
 - Detects Laragon (`LARAGON_ROOT`, `D:\laragon`, `C:\laragon`, `E:\laragon`, `F:\laragon`)
 - Installs `munumail.exe`, `README.md`, `docs/*.md`, and `LICENSE` to `<laragon>\bin\munumail\`
 - Adds `<laragon>\bin\munumail` to User `PATH`
-- Adds MunuMail and `Munumail Admin` (`http://localhost:8687`) to Laragon `usr\Procfile` so MunuMail starts in the background and opens in the browser automatically
+- Adds MunuMail to Laragon `usr\Procfile`
 - **Prompts before disabling** conflicting mail relays (`mailpit`, `mailhog`, `mailcatcher`) — press **Enter** to disable (creates `.munumail.bak`) or type **`no`** to keep them enabled.
 
 #### XAMPP

@@ -28,7 +28,7 @@ curl.exe -fL "https://github.com/nuzlee/munumail/releases/latest/download/munuma
 - Mengesan Laragon (`LARAGON_ROOT`, `D:\laragon`, `C:\laragon`, `E:\laragon`, `F:\laragon`)
 - Memasang `munumail.exe`, `README.md`, `docs/*.md`, dan `LICENSE` ke `<laragon>\bin\munumail\`
 - Menambah `<laragon>\bin\munumail` ke `PATH` Pengguna
-- Menambah MunuMail dan `Munumail Admin` (`http://localhost:8687`) ke `usr\Procfile` Laragon supaya MunuMail berjalan di latar belakang dan dibuka di pelayar secara automatik
+- Menambah MunuMail ke `usr\Procfile` Laragon
 - **Meminta pengesahan sebelum melumpuhkan** geganti mel yang bercanggah (`mailpit`, `mailhog`, `mailcatcher`) — tekan **Enter** untuk melumpuhkan (mencipta `.munumail.bak`) atau taip **`no`** untuk mengekalkannya diaktifkan.
 
 #### XAMPP
