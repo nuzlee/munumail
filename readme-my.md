@@ -24,6 +24,8 @@ Tangkap, pratonton dan urus e-mel semasa pembangunan, tanpa pelayan mel sebenar.
 
 **Keperluan:** Node.js 18+ · Windows, Linux, macOS
 
+> Di Windows, jalankan terminal sebagai **Administrator** supaya `hosts` (`127.0.0.1 munumail`) boleh dikemas kini secara automatik.
+
 ### Langkah 1: Pasang
 
 Jalankan **satu** arahan dalam folder projek. Semua dikonfigurasi secara automatik.
