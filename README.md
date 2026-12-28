@@ -12,8 +12,16 @@ Capture, preview, test, and manage emails during development — no real mail se
 
 ### Windows (Laragon / XAMPP / DevBox Pro)
 
+**PowerShell**
+
 ```powershell
-Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile munumail.exe; .\munumail.exe --install
+Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile munumail.exe; if ($?) { .\munumail.exe --install }
+```
+
+**CMD Windows / Cmder (Laragon)**
+
+```cmd
+curl.exe -fL "https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe" -o munumail.exe && munumail.exe --install
 ```
 
 ### Standalone (Linux / macOS)
