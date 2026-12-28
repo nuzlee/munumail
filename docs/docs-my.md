@@ -10,8 +10,16 @@ MunuMail ialah pelayan SMTP tempatan yang sangat ringan (satu binari) untuk mena
 
 ### Windows
 
+**PowerShell**
+
 ```powershell
-Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile munumail.exe; .\munumail.exe --install
+Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile munumail.exe; if ($?) { .\munumail.exe --install }
+```
+
+**CMD Windows / Cmder (Laragon)**
+
+```cmd
+curl.exe -fL "https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe" -o munumail.exe && munumail.exe --install
 ```
 
 `--install` mengesan dan mengkonfigurasi persekitaran berikut secara automatik:
