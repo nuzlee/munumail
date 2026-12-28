@@ -964,12 +964,16 @@ authStyle.textContent=`
 .auth-btn{width:100%;border:0;border-radius:var(--radius-sm);background:var(--accent);color:#fff;font-family:inherit;font-size:13px;font-weight:600;padding:10px;cursor:pointer}
 .auth-btn:hover{background:var(--accent-hover)}
 .auth-hint{font-size:11.5px;color:var(--muted);margin-top:12px;text-align:center}
-#authBar{position:fixed;bottom:20px;left:20px;z-index:500;display:flex;align-items:center;gap:6px;width:374px;max-width:calc(100vw - 40px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 8px;box-shadow:var(--shadow-sm);font-size:11.5px;overflow:hidden}
+#authBar{position:fixed;bottom:20px;left:20px;z-index:500;display:flex;flex-direction:column;gap:6px;width:374px;max-width:calc(100vw - 40px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;box-shadow:var(--shadow-sm);font-size:12px}
 #authBar.hidden{display:none}
-#authUserEmail{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-secondary);font-weight:500}
+.auth-bar-top{display:flex;align-items:center;gap:6px;min-width:0}
+.auth-bar-top:empty,#authBar.is-off .auth-bar-top{display:none}
+.auth-bar-bottom{display:flex;align-items:center;gap:6px;justify-content:space-between}
+#authUserEmail{flex:1;min-width:0;word-break:break-all;color:var(--ink-secondary);font-weight:500;line-height:1.35}
 #authBar .auth-badge{flex-shrink:0;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
-#authBar button{flex-shrink:0;border:1px solid var(--line);background:var(--bg-subtle);color:var(--ink-secondary);font-family:inherit;font-size:11px;font-weight:600;border-radius:8px;padding:4px 8px;cursor:pointer;white-space:nowrap}
-#authBar button:hover{color:var(--danger);border-color:var(--danger)}
+#authBar button{flex-shrink:0;border:1px solid var(--line);background:var(--bg-subtle);color:var(--ink-secondary);font-family:inherit;font-size:11px;font-weight:600;border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+#authBar button:hover:not(:disabled){color:var(--danger);border-color:var(--danger)}
+#authToggleBtn.is-on{background:var(--ok-soft);color:var(--ok);border-color:var(--ok);cursor:default}
 `;
 document.head.appendChild(authStyle);
 
@@ -995,7 +999,7 @@ document.body.appendChild(authOverlay);
 
 const authBar=document.createElement('div');
 authBar.id='authBar';
-authBar.innerHTML=`<span id="authUserEmail"></span><span id="authAdminBadge" class="auth-badge" style="display:none">ADMIN</span><button id="authToggleBtn" type="button">Project Auth: OFF</button><button id="authLogoutBtn" type="button" style="display:none">Log Keluar</button>`;
+authBar.innerHTML=`<div class="auth-bar-top"><span id="authUserEmail"></span><span id="authAdminBadge" class="auth-badge" style="display:none">ADMIN</span></div><div class="auth-bar-bottom"><button id="authToggleBtn" type="button">Project Auth: OFF</button><button id="authLogoutBtn" type="button" style="display:none">Log Keluar</button></div>`;
 document.body.appendChild(authBar);
 
 let activeES=null;
@@ -1031,18 +1035,24 @@ async function loadProjectEmails(){
 
 function showDefaultMode(){
   authOverlay.classList.add('hidden');
+  authBar.classList.add('is-off');
   $('#authUserEmail').textContent='';
   $('#authAdminBadge').style.display='none';
   $('#authToggleBtn').textContent='Project Auth: OFF';
+  $('#authToggleBtn').classList.remove('is-on');
+  $('#authToggleBtn').disabled=false;
   $('#authLogoutBtn').style.display='none';
   connect();
 }
 
 function showAuthed(user){
   authOverlay.classList.add('hidden');
+  authBar.classList.remove('is-off');
   $('#authUserEmail').textContent=user.email;
   $('#authAdminBadge').style.display=user.isAdmin?'inline-block':'none';
   $('#authToggleBtn').textContent='Project Auth: ON';
+  $('#authToggleBtn').classList.add('is-on');
+  $('#authToggleBtn').disabled=true;
   $('#authLogoutBtn').style.display='inline-block';
   connect();
 }
@@ -1097,7 +1107,8 @@ $('#authForm').onsubmit=async(e)=>{
 
 $('#authLogoutBtn').onclick=async()=>{
   try{await fetch('/api/auth/logout',{method:'POST'})}catch{}
-  showUnauthed();
+  try{await fetch('/api/auth/toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:false})})}catch{}
+  showDefaultMode();
 };
 
 (async()=>{
