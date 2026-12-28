@@ -226,6 +226,7 @@ MunuMail includes an optional **Project Auth** toggle directly in the Web UI for
   - Checks and adds `127.0.0.1 munumail` to the system `hosts` file (requires Administrator on Windows or `sudo` on Linux/macOS).
   - Scans `<laragon>\www\*` for folders with `.env`, lists them, and asks whether to auto-configure all projects, selected projects (e.g. `1,3`), or skip.
   - Writes `MAIL_MAILER=smtp`, `MAIL_HOST=munumail` (or `127.0.0.1` if `hosts` could not be updated), and `MAIL_PORT=2106`.
+  - Prompts to optionally install the modern email layout template into selected `<laragon>\www\*` projects (auto-detects Laravel Blade vs HTML, never overwrites existing files).
 - **`munumail --uninstall`**:
   - Prompts for language (`English` / `Bahasa Melayu`).
   - Removes `127.0.0.1 munumail` from the system `hosts` file.

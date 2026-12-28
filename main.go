@@ -234,6 +234,8 @@ func main() {
 			smtpHost = "munumail"
 		}
 		promptAndConfigWWWProjects(smtpHost, o.SMTPPort)
+		promptAndInstallEmailLayout()
+		o.AutoConfig = false
 		handleInstall(o)
 	}
 

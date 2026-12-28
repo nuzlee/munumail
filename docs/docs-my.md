@@ -226,6 +226,7 @@ MunuMail menyertakan butang **Project Auth** terus dalam Web UI untuk ujian UAT 
   - Menyemak dan menambah `127.0.0.1 munumail` ke fail `hosts` sistem (perlukan Administrator di Windows atau `sudo` di Linux/macOS).
   - Mengimbas `<laragon>\www\*` untuk folder yang ada `.env`, menyenaraikannya, dan bertanya pengesahan untuk auto-config semua projek, pilihan projek (contoh: `1,3`), atau langkau.
   - Mengemas kini `MAIL_MAILER=smtp`, `MAIL_HOST=munumail` (jatuh balik ke `127.0.0.1` jika `hosts` gagal dikemas kini), dan `MAIL_PORT=2106`.
+  - Menanya pengesahan untuk memasang templat layout e-mel moden ke projek pilihan dalam `<laragon>\www\*` (auto-kesan Laravel Blade atau HTML, tidak menimpa fail sedia ada).
 - **`munumail --uninstall`**:
   - Memaparkan pilihan bahasa (`English` / `Bahasa Melayu`).
   - Membuang entri `127.0.0.1 munumail` daripada fail `hosts` sistem.

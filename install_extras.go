@@ -400,3 +400,108 @@ func promptAndConfigWWWProjects(smtpHost string, smtpPort int) {
 		}
 	}
 }
+
+func promptAndInstallEmailLayout() {
+	root := detectLaragonDir()
+	if root == "" {
+		return
+	}
+	wwwDir := filepath.Join(root, "www")
+	entries, err := os.ReadDir(wwwDir)
+	if err != nil {
+		return
+	}
+	var projects []string
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		projects = append(projects, e.Name())
+	}
+	if len(projects) == 0 {
+		return
+	}
+
+	reader := bufio.NewReader(os.Stdin)
+	if isMS() {
+		fmt.Println("\n  Pasang templat layout e-mel moden MunuMail?")
+		fmt.Println("    [y]     Ya, pilih projek")
+		fmt.Println("    [Enter] Tidak, langkau")
+		fmt.Print("\n  Pilihan anda: ")
+	} else {
+		fmt.Println("\n  Install MunuMail modern email layout template?")
+		fmt.Println("    [y]     Yes, select project(s)")
+		fmt.Println("    [Enter] No, skip")
+		fmt.Print("\n  Your choice: ")
+	}
+	ans, _ := reader.ReadString('\n')
+	ans = strings.TrimSpace(strings.ToLower(ans))
+	if ans != "y" && ans != "yes" && ans != "ya" {
+		return
+	}
+
+	if isMS() {
+		fmt.Printf("\n  Projek ditemui dalam %s:\n", wwwDir)
+		for i, p := range projects {
+			fmt.Printf("    [%d] %s\n", i+1, p)
+		}
+		fmt.Println("\n  Pilih projek untuk pasang layout e-mel:")
+		fmt.Println("    [a]     Semua projek")
+		fmt.Println("    [1,3]   Pilih projek mengikut nombor")
+		fmt.Println("    [Enter] Langkau")
+		fmt.Print("\n  Pilihan anda: ")
+	} else {
+		fmt.Printf("\n  Projects found in %s:\n", wwwDir)
+		for i, p := range projects {
+			fmt.Printf("    [%d] %s\n", i+1, p)
+		}
+		fmt.Println("\n  Select project(s) to install email layout:")
+		fmt.Println("    [a]     All projects")
+		fmt.Println("    [1,3]   Select projects by number")
+		fmt.Println("    [Enter] Skip")
+		fmt.Print("\n  Your choice: ")
+	}
+	choice, _ := reader.ReadString('\n')
+	choice = strings.TrimSpace(strings.ToLower(choice))
+	if choice == "" || choice == "n" || choice == "no" {
+		return
+	}
+	var selected []string
+	if choice == "a" || choice == "all" || choice == "y" || choice == "yes" {
+		selected = projects
+	} else {
+		seen := map[int]bool{}
+		for _, part := range strings.Split(choice, ",") {
+			idx, err := strconv.Atoi(strings.TrimSpace(part))
+			if err != nil || idx < 1 || idx > len(projects) || seen[idx] {
+				continue
+			}
+			seen[idx] = true
+			selected = append(selected, projects[idx-1])
+		}
+	}
+	for _, p := range selected {
+		projDir := filepath.Join(wwwDir, p)
+		_, err := os.Stat(filepath.Join(projDir, "artisan"))
+		isBlade := err == nil
+		var dst string
+		if isBlade {
+			dst = filepath.Join(projDir, "resources", "views", "emails", "layout.blade.php")
+		} else {
+			dst = filepath.Join(projDir, "emails", "layout.html")
+		}
+		if _, err := os.Stat(dst); err == nil {
+			fmt.Printf("  Email layout: %s already exists (skipped)\n", dst)
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
+			fmt.Printf("  Email layout error (%s): %v\n", p, err)
+			continue
+		}
+		if err := os.WriteFile(dst, []byte(renderEmailLayout(isBlade)), 0644); err != nil {
+			fmt.Printf("  Email layout error (%s): %v\n", p, err)
+			continue
+		}
+		fmt.Printf("  Email layout installed: %s\n", dst)
+	}
+}
