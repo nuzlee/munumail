@@ -228,6 +228,7 @@ func main() {
 	}
 
 	if o.Install {
+		promptLanguage()
 		smtpHost := o.Host
 		if ensureHostsEntry("munumail") {
 			smtpHost = "munumail"

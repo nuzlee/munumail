@@ -573,11 +573,25 @@ func disableLaragonMailRelays() {
 		return
 	}
 
-	fmt.Printf("  Auto-config: found conflicting mail relay(s) in Laragon (%s):\n", procfile)
-	for _, ml := range matchedLines {
-		fmt.Printf("    - %s\n", ml)
+	if isMS() {
+		fmt.Printf("\n  Mail relay bertindih ditemui dalam Laragon (%s):\n", procfile)
+		for i, ml := range matchedLines {
+			fmt.Printf("    [%d] %s\n", i+1, ml)
+		}
+		fmt.Println("\n  Matikan mail relay ini supaya tidak bertindih dengan MunuMail?")
+		fmt.Println("    [Enter] Ya, matikan")
+		fmt.Println("    [no]    Langkau")
+		fmt.Print("\n  Pilihan anda: ")
+	} else {
+		fmt.Printf("\n  Conflicting mail relay(s) found in Laragon (%s):\n", procfile)
+		for i, ml := range matchedLines {
+			fmt.Printf("    [%d] %s\n", i+1, ml)
+		}
+		fmt.Println("\n  Disable these mail relays so they do not conflict with MunuMail?")
+		fmt.Println("    [Enter] Yes, disable")
+		fmt.Println("    [no]    Skip")
+		fmt.Print("\n  Your choice: ")
 	}
-	fmt.Print("  Disable these mail relays? [Enter = yes, type 'no' to skip]: ")
 	reader := bufio.NewReader(os.Stdin)
 	answer, _ := reader.ReadString('\n')
 	answer = strings.ToLower(strings.TrimSpace(answer))

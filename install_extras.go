@@ -10,6 +10,27 @@ import (
 	"strings"
 )
 
+var uiLang = "en"
+
+func isMS() bool {
+	return uiLang == "ms"
+}
+
+func promptLanguage() {
+	fmt.Println("\n  Select language / Pilih bahasa:")
+	fmt.Println("    [1] English")
+	fmt.Println("    [2] Bahasa Melayu")
+	fmt.Print("\n  Choice / Pilihan [1]: ")
+	reader := bufio.NewReader(os.Stdin)
+	ans, _ := reader.ReadString('\n')
+	ans = strings.TrimSpace(strings.ToLower(ans))
+	if ans == "2" || ans == "ms" || ans == "my" || ans == "bm" || ans == "malay" || ans == "melayu" {
+		uiLang = "ms"
+	} else {
+		uiLang = "en"
+	}
+}
+
 func ensureHostsEntry(hostname string) bool {
 	hp := hostsFilePath()
 	raw, err := os.ReadFile(hp)
@@ -92,9 +113,110 @@ func removeHostsEntry(hostname string) {
 	fmt.Printf("  Hosts: dibuang entri %s dari %s\n", hostname, hp)
 }
 
+func promptRestoreWWWProjects() {
+	root := detectLaragonDir()
+	if root == "" {
+		return
+	}
+	wwwDir := filepath.Join(root, "www")
+	entries, err := os.ReadDir(wwwDir)
+	if err != nil {
+		return
+	}
+	var projects []string
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(wwwDir, e.Name(), ".env")); err == nil {
+			projects = append(projects, e.Name())
+		}
+	}
+	if len(projects) == 0 {
+		return
+	}
+	if isMS() {
+		fmt.Printf("\n  Projek dengan .env ditemui dalam %s:\n", wwwDir)
+		for i, p := range projects {
+			fmt.Printf("    [%d] %s\n", i+1, p)
+		}
+		fmt.Println("\n  Kembalikan MAIL_HOST & MAIL_PORT ke mail relay lain (contoh: mailpit:1025)?")
+		fmt.Println("    [a]     Semua projek")
+		fmt.Println("    [1,3]   Pilih projek mengikut nombor")
+		fmt.Println("    [Enter] Langkau")
+		fmt.Print("\n  Pilihan anda: ")
+	} else {
+		fmt.Printf("\n  Projects with .env found in %s:\n", wwwDir)
+		for i, p := range projects {
+			fmt.Printf("    [%d] %s\n", i+1, p)
+		}
+		fmt.Println("\n  Restore MAIL_HOST & MAIL_PORT to another mail relay (e.g. mailpit:1025)?")
+		fmt.Println("    [a]     All projects")
+		fmt.Println("    [1,3]   Select projects by number")
+		fmt.Println("    [Enter] Skip")
+		fmt.Print("\n  Your choice: ")
+	}
+	reader := bufio.NewReader(os.Stdin)
+	choice, _ := reader.ReadString('\n')
+	choice = strings.TrimSpace(strings.ToLower(choice))
+	if choice == "" || choice == "n" || choice == "no" {
+		return
+	}
+	var selected []string
+	if choice == "a" || choice == "all" || choice == "y" || choice == "yes" {
+		selected = projects
+	} else {
+		seen := map[int]bool{}
+		for _, part := range strings.Split(choice, ",") {
+			idx, err := strconv.Atoi(strings.TrimSpace(part))
+			if err != nil || idx < 1 || idx > len(projects) || seen[idx] {
+				continue
+			}
+			seen[idx] = true
+			selected = append(selected, projects[idx-1])
+		}
+	}
+	if len(selected) == 0 {
+		return
+	}
+	if isMS() {
+		fmt.Print("  MAIL_HOST baharu [mailpit]: ")
+	} else {
+		fmt.Print("  New MAIL_HOST [mailpit]: ")
+	}
+	host, _ := reader.ReadString('\n')
+	host = strings.TrimSpace(host)
+	if host == "" {
+		host = "mailpit"
+	}
+	if isMS() {
+		fmt.Print("  MAIL_PORT baharu [1025]: ")
+	} else {
+		fmt.Print("  New MAIL_PORT [1025]: ")
+	}
+	portStr, _ := reader.ReadString('\n')
+	portStr = strings.TrimSpace(portStr)
+	port := 1025
+	if portStr != "" {
+		if n, err := strconv.Atoi(portStr); err == nil && n > 0 {
+			port = n
+		}
+	}
+	for _, p := range selected {
+		envPath := filepath.Join(wwwDir, p, ".env")
+		if err := updateEnvMail(envPath, host, port); err != nil {
+			fmt.Printf("  Error updating %s: %v\n", envPath, err)
+		} else {
+			fmt.Printf("  Restored: %s (MAIL_HOST=%s, MAIL_PORT=%d)\n", p, host, port)
+		}
+	}
+}
+
 func handleUninstall(o Options) {
+	promptLanguage()
 	fmt.Println("Uninstalling MunuMail...")
 	removeHostsEntry("munumail")
+	promptRestoreWWWProjects()
 	if root := detectLaragonDir(); root != "" {
 		targetDir := filepath.Join(root, "bin", "munumail")
 		if exePath, err := os.Executable(); err == nil {
@@ -108,15 +230,46 @@ func handleUninstall(o Options) {
 			}
 		}
 	}
+	removeLaragonMunuMailProcfile()
 	relaysOpt := o
 	relaysOpt.ListRelays = false
 	relaysOpt.DisableRelays = false
 	relaysOpt.EnableRelays = true
 	handleRelays(relaysOpt)
-	o.RemoveAutostart = true
-	handleAutostart(o)
 	fmt.Println("Uninstall selesai.")
 	os.Exit(0)
+}
+
+func removeLaragonMunuMailProcfile() {
+	root := detectLaragonDir()
+	if root == "" {
+		return
+	}
+	procfile := filepath.Join(root, "usr", "Procfile")
+	raw, err := os.ReadFile(procfile)
+	if err != nil {
+		return
+	}
+	newline := "\n"
+	if strings.Contains(string(raw), "\r\n") {
+		newline = "\r\n"
+	}
+	lines := strings.Split(strings.ReplaceAll(string(raw), "\r\n", "\n"), "\n")
+	var kept []string
+	removed := false
+	for _, line := range lines {
+		t := strings.ToLower(strings.TrimSpace(line))
+		if strings.HasPrefix(t, "munumail") && strings.Contains(t, ":") {
+			removed = true
+			continue
+		}
+		kept = append(kept, line)
+	}
+	if removed {
+		if err := os.WriteFile(procfile, []byte(strings.Join(kept, newline)), 0644); err == nil {
+			fmt.Printf("  Auto-config: removed Munumail from Laragon Procfile (%s)\n", procfile)
+		}
+	}
 }
 
 func updateEnvMail(envPath, smtpHost string, smtpPort int) error {
@@ -182,11 +335,27 @@ func promptAndConfigWWWProjects(smtpHost string, smtpPort int) {
 		return
 	}
 
-	fmt.Printf("\n  Projek dengan .env ditemui dalam %s:\n", wwwDir)
-	for i, p := range projects {
-		fmt.Printf("    [%d] %s\n", i+1, p)
+	if isMS() {
+		fmt.Printf("\n  Projek dengan .env ditemui dalam %s:\n", wwwDir)
+		for i, p := range projects {
+			fmt.Printf("    [%d] %s\n", i+1, p)
+		}
+		fmt.Printf("\n  Auto-config MAIL_HOST=%s & MAIL_PORT=%d pada .env projek:\n", smtpHost, smtpPort)
+		fmt.Println("    [a]     Semua projek")
+		fmt.Println("    [1,3]   Pilih projek mengikut nombor")
+		fmt.Println("    [Enter] Langkau")
+		fmt.Print("\n  Pilihan anda: ")
+	} else {
+		fmt.Printf("\n  Projects with .env found in %s:\n", wwwDir)
+		for i, p := range projects {
+			fmt.Printf("    [%d] %s\n", i+1, p)
+		}
+		fmt.Printf("\n  Auto-config MAIL_HOST=%s & MAIL_PORT=%d in project .env:\n", smtpHost, smtpPort)
+		fmt.Println("    [a]     All projects")
+		fmt.Println("    [1,3]   Select projects by number")
+		fmt.Println("    [Enter] Skip")
+		fmt.Print("\n  Your choice: ")
 	}
-	fmt.Printf("\n  Auto-config MAIL_HOST=%s & MAIL_PORT=%d? (a = semua, contoh '1,3' = pilihan, Enter = langkau): ", smtpHost, smtpPort)
 	reader := bufio.NewReader(os.Stdin)
 	choice, _ := reader.ReadString('\n')
 	choice = strings.TrimSpace(strings.ToLower(choice))
