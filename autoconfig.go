@@ -615,6 +615,9 @@ func hostsEntryName() string {
 	if err != nil {
 		return ""
 	}
+	if regexp.MustCompile(`(?m)^\s*127\.0\.0\.1\s+munumail(?:\s|$|#)`).Match(b) {
+		return "munumail"
+	}
 	re := regexp.MustCompile(`(?m)^\s*127\.0\.0\.1\s+(munumail(?:\.[a-zA-Z0-9-]+)*)\b`)
 	if m := re.FindSubmatch(b); len(m) > 1 {
 		return string(m[1])
@@ -926,7 +929,7 @@ func autoConfig(o Options) {
 	hp := hostsFilePath()
 	if b, err := os.ReadFile(hp); err == nil {
 		hosts := string(b)
-		if !regexp.MustCompile(`(?m)^\s*127\.0\.0\.1\s+.*\bmunumail\b`).MatchString(hosts) {
+		if !regexp.MustCompile(`(?m)^\s*127\.0\.0\.1\s+munumail(?:\s|$|#)`).MatchString(hosts) {
 			eol := "\n"
 			if runtime.GOOS == "windows" {
 				eol = "\r\n"
