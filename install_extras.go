@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -224,6 +225,14 @@ func handleUninstall(o Options) {
 			if !strings.EqualFold(filepath.Clean(exeDir), filepath.Clean(targetDir)) {
 				if err := os.RemoveAll(targetDir); err == nil {
 					fmt.Printf("  Uninstall: dipadam %s\n", targetDir)
+				}
+			} else if runtime.GOOS == "windows" {
+				// Schedule folder deletion right after this executable exits
+				cmd := exec.Command("cmd", "/c", fmt.Sprintf(`ping -n 2 127.0.0.1 >nul & rmdir /s /q "%s"`, targetDir))
+				if err := cmd.Start(); err == nil {
+					fmt.Printf("  Uninstall: dijadualkan pemadaman %s selepas keluar\n", targetDir)
+				} else {
+					fmt.Printf("  Uninstall: sila padam folder %s secara manual selepas keluar.\n", targetDir)
 				}
 			} else {
 				fmt.Printf("  Uninstall: sila padam folder %s secara manual selepas keluar.\n", targetDir)
