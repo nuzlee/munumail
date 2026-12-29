@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MunuMail — Ultra-lightweight local SMTP server for developers</title>
+  <meta name="description" content="Capture, preview, test, and manage emails during development — single binary, no real mail server or runtime dependencies needed." />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-elev: #111827;
+      --bg-card: #151e2e;
+      --border: #233047;
+      --text: #e5edf7;
+      --muted: #93a4bd;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --green: #10b981;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(1200px 500px at 50% -10%, rgba(59, 130, 246, 0.18), transparent 60%), var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      width: min(1040px, 92%);
+      margin: 0 auto;
+    }
+
+    /* Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 15, 23, 0.78);
+      border-bottom: 1px solid rgba(35, 48, 71, 0.7);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      font-size: 1.05rem;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.92rem;
+    }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    .lang-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg-elev);
+    }
+    .lang-toggle button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lang-toggle button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 68px 0 40px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      background: var(--accent-soft);
+      color: #93c5fd;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0 auto 14px;
+      max-width: 780px;
+      font-size: clamp(2rem, 4.8vw, 3.35rem);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+    .subtitle {
+      margin: 0 auto 28px;
+      max-width: 640px;
+      color: var(--muted);
+      font-size: 1.08rem;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 36px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { text-decoration: none; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--bg-elev);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-secondary:hover { border-color: #3b4f72; }
+
+    .preview-wrap {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      padding: 10px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .preview-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+    }
+
+    /* Sections */
+    section {
+      padding: 52px 0;
+    }
+    .section-title {
+      font-size: 1.7rem;
+      margin: 0 0 8px;
+      letter-spacing: -0.02em;
+    }
+    .section-sub {
+      color: var(--muted);
+      margin: 0 0 24px;
+    }
+
+    /* Feature cards */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    /* Install tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #bfdbfe;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .note {
+      font-size: 0.88rem;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+    }
+
+    .code-box {
+      position: relative;
+      background: #0d131f;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 56px 16px 16px;
+      overflow-x: auto;
+      margin-bottom: 12px;
+    }
+    .code-box pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      color: #dbeafe;
+      white-space: pre;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); }
+    .copy-btn.copied {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .code-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 14px 0 6px;
+      font-weight: 600;
+    }
+
+    /* Info pills */
+    .endpoints {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .endpoint {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .endpoint span {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .endpoint code {
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      color: #93c5fd;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 40px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .nav-links .hide-sm { display: none; }
+      .hero { padding-top: 48px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <span class="brand-icon">📬</span>
+        <span>MunuMail</span>
+      </a>
+      <nav class="nav-links">
+        <a class="hide-sm" href="#features" data-en="Features" data-my="Ciri-ciri">Features</a>
+        <a href="#install" data-en="Install" data-my="Pasang">Install</a>
+        <a href="#guide" data-en="Guide" data-my="Panduan">Guide</a>
+        <a class="hide-sm" href="https://github.com/nuzlee/munumail/blob/main/docs/docs-eng.md" id="docsNavLink">Docs</a>
+        <a class="hide-sm" href="https://github.com/nuzlee/munumail" target="_blank" rel="noopener">GitHub</a>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" class="active" data-lang="en">EN</button>
+          <button type="button" data-lang="my">BM</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge" data-en="Single binary · Zero runtime dependencies" data-my="Satu fail binary · Tanpa kebergantungan runtime">
+        Single binary · Zero runtime dependencies
+      </div>
+      <h1 data-en="Ultra-lightweight local SMTP server for developers" data-my="Pelayan SMTP tempatan ultra-ringan untuk pembangun">
+        Ultra-lightweight local SMTP server for developers
+      </h1>
+      <p class="subtitle"
+         data-en="Capture, preview, test, and manage emails during development — no real mail server or runtime dependencies needed."
+         data-my="Tangkap, pratonton, uji dan urus e-mel semasa pembangunan — tanpa pelayan mel sebenar atau kebergantungan runtime.">
+        Capture, preview, test, and manage emails during development — no real mail server or runtime dependencies needed.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#install" data-en="Get Started" data-my="Mula Sekarang">Get Started</a>
+        <a class="btn btn-secondary" href="https://github.com/nuzlee/munumail/releases/latest" target="_blank" rel="noopener" data-en="Latest Release" data-my="Versi Terkini">Latest Release</a>
+        <a class="btn btn-secondary" id="docsHeroBtn" href="https://github.com/nuzlee/munumail/blob/main/docs/docs-eng.md" target="_blank" rel="noopener" data-en="Full Documentation" data-my="Dokumentasi Penuh">Full Documentation</a>
+      </div>
+      <div class="preview-wrap">
+        <img src="preview.gif?v=4" alt="MunuMail Web UI Preview" loading="eager" />
+      </div>
+    </section>
+
+    <section id="features">
+      <h2 class="section-title" data-en="Built for fast local email testing" data-my="Dibina untuk ujian e-mel tempatan yang pantas">
+        Built for fast local email testing
+      </h2>
+      <p class="section-sub"
+         data-en="Drop it into any project — Laravel, Node.js, Spring Boot, or Docker."
+         data-my="Gunakan dalam mana-mana projek — Laravel, Node.js, Spring Boot, atau Docker.">
+        Drop it into any project — Laravel, Node.js, Spring Boot, or Docker.
+      </p>
+      <div class="grid-3">
+        <div class="card">
+          <h3 data-en="⚡ Single Binary" data-my="⚡ Satu Fail Binary">⚡ Single Binary</h3>
+          <p data-en="No Node, Python, or Docker required. Just download and run on Windows, Linux, or macOS."
+             data-my="Tidak perlu Node, Python, atau Docker. Muat turun dan jalankan terus di Windows, Linux, atau macOS.">
+            No Node, Python, or Docker required. Just download and run on Windows, Linux, or macOS.
+          </p>
+        </div>
+        <div class="card">
+          <h3 data-en="🛠️ Auto-Config SMTP" data-my="🛠️ Auto-Config SMTP">🛠️ Auto-Config SMTP</h3>
+          <p data-en="Automatically configures SMTP settings in .env, .env.local, and application.properties. Use --no-config to skip."
+             data-my="Konfigurasi SMTP secara automatik dalam .env, .env.local, dan application.properties. Guna --no-config untuk langkau.">
+            Automatically configures SMTP settings in .env, .env.local, and application.properties. Use --no-config to skip.
+          </p>
+        </div>
+        <div class="card">
+          <h3 data-en="🔒 STARTTLS & AUTH" data-my="🔒 STARTTLS & AUTH">🔒 STARTTLS & AUTH</h3>
+          <p data-en="STARTTLS enabled by default with accept-any AUTH, plus POP3, webhooks, and REST API support."
+             data-my="STARTTLS diaktifkan secara lalai dengan terima mana-mana AUTH, serta sokongan POP3, webhook, dan REST API.">
+            STARTTLS enabled by default with accept-any AUTH, plus POP3, webhooks, and REST API support.
+          </p>
+        </div>
+        <div class="card">
+          <h3 data-en="🧰 Laragon Friendly" data-my="🧰 Mesra Laragon">🧰 Laragon Friendly</h3>
+          <p data-en="Includes relay management commands (--list-relays, --disable-relays, --enable-relays) with safe .munumail.bak backups."
+             data-my="Menyokong arahan urus mail relay (--list-relays, --disable-relays, --enable-relays) dengan sandaran .munumail.bak.">
+            Includes relay management commands (--list-relays, --disable-relays, --enable-relays) with safe .munumail.bak backups.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2 class="section-title" data-en="Install MunuMail" data-my="Pasang MunuMail">Install MunuMail</h2>
+      <p class="section-sub"
+         data-en="Choose your platform and copy the command."
+         data-my="Pilih platform anda dan salin arahan di bawah.">
+        Choose your platform and copy the command.
+      </p>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" type="button" data-tab="win-laragon">Windows (Laragon / XAMPP)</button>
+        <button class="tab-btn" type="button" data-tab="win-standalone">Windows Standalone</button>
+        <button class="tab-btn" type="button" data-tab="linux">Linux (amd64)</button>
+        <button class="tab-btn" type="button" data-tab="macos">macOS</button>
+        <button class="tab-btn" type="button" data-tab="docker">Docker</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-win-laragon">
+        <div class="note"
+             data-en="Run your terminal as Administrator so hosts (127.0.0.1 munumail) can be updated automatically."
+             data-my="Jalankan terminal sebagai Administrator supaya fail hosts (127.0.0.1 munumail) boleh dikemas kini secara automatik.">
+          Run your terminal as Administrator so hosts (127.0.0.1 munumail) can be updated automatically.
+        </div>
+        <div class="code-label">PowerShell</div>
+        <div class="code-box">
+          <button class="copy-btn" type="button">Copy</button>
+          <pre>Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile "$env:TEMP\munumail.exe"; if ($?) { &amp; "$env:TEMP\munumail.exe" --install; Remove-Item "$env:TEMP\munumail.exe" -Force -ErrorAction SilentlyContinue }</pre>
+        </div>
+        <div class="code-label">CMD Windows / Cmder (Laragon)</div>
+        <div class="code-box">
+          <button class="copy-btn" type="button">Copy</button>
+          <pre>curl.exe -fL "https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe" -o "%TEMP%\munumail.exe" &amp;&amp; "%TEMP%\munumail.exe" --install &amp;&amp; del "%TEMP%\munumail.exe"</pre>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-win-standalone">
+        <div class="code-label">PowerShell</div>
+        <div class="code-box">
+          <button class="copy-btn" type="button">Copy</button>
+          <pre>mkdir "$env:LOCALAPPDATA\munumail" -Force | Out-Null
+Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile "$env:LOCALAPPDATA\munumail\munumail.exe"
+# Optional: add to User PATH
+[Environment]::SetEnvironmentVariable('Path', ([Environment]::GetEnvironmentVariable('Path','User') + ";$env:LOCALAPPDATA\munumail"), 'User')
+# Run
+&amp; "$env:LOCALAPPDATA\munumail\munumail.exe"</pre>
+        </div>
+        <div class="code-label">CMD</div>
+        <div class="code-box">
+          <button class="copy-btn" type="button">Copy</button>
+          <pre>mkdir "%LOCALAPPDATA%\munumail" 2&gt;nul
+curl.exe -fL "https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe" -o "%LOCALAPPDATA%\munumail\munumail.exe" &amp;&amp; "%LOCALAPPDATA%\munumail\munumail.exe"</pre>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-linux">
+        <div class="code-box">
+          <button class="copy-btn" type="button">Copy</button>
+          <pre>curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-linux-amd64 -o munumail
+chmod +x munumail
+sudo mv munumail /usr/local/bin/munumail</pre>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-macos">
+        <div class="code-label">Apple Silicon (arm64)</div>
+        <div class="code-box">
+          <button class="copy-btn" type="button">Copy</button>
+          <pre>curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-darwin-arm64 -o munumail
+chmod +x munumail
+sudo mv munumail /usr/local/bin/munumail</pre>
+        </div>
+        <div class="code-label">Intel (amd64)</div>
+        <div class="code-box">
+          <button class="copy-btn" type="button">Copy</button>
+          <pre>curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-darwin-amd64 -o munumail
+chmod +x munumail
+sudo mv munumail /usr/local/bin/munumail</pre>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-docker">
+        <div class="code-box">
+          <button class="copy-btn" type="button">Copy</button>
+          <pre>docker compose up -d</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="guide">
+      <h2 class="section-title" data-en="Essential Guide" data-my="Panduan Ringkas">Essential Guide</h2>
+      <div class="code-box">
+        <button class="copy-btn" type="button">Copy</button>
+        <pre># Run in any project (auto-configures SMTP in .env / .env.local / application.properties)
+munumail
+
+# Self-update (auto-restarts munumail; close it first if locked)
+munumail --update
+
+# Uninstall
+munumail --uninstall
+
+# Manage conflicting local mail relays (Laragon usr/Procfile with .munumail.bak backup)
+munumail --list-relays
+munumail --disable-relays
+munumail --enable-relays</pre>
+      </div>
+
+      <div class="endpoints">
+        <div class="endpoint">
+          <span>Web UI</span>
+          <code>http://127.0.0.1:8687</code>
+        </div>
+        <div class="endpoint">
+          <span>SMTP</span>
+          <code>127.0.0.1:2106</code>
+        </div>
+        <div class="endpoint">
+          <span data-en="Skip Auto-Config" data-my="Langkau Auto-Config">Skip Auto-Config</span>
+          <code>munumail --no-config</code>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>MunuMail</strong> · <span data-en="Developer:" data-my="Pembangun:">Developer:</span>
+        <a href="https://nuzlee.dev" target="_blank" rel="noopener">nuzlee.dev</a>
+      </div>
+      <div>
+        <a href="https://github.com/nuzlee/munumail/blob/main/docs/docs-eng.md" target="_blank" rel="noopener">Docs (EN)</a>
+        ·
+        <a href="https://github.com/nuzlee/munumail/blob/main/docs/docs-my.md" target="_blank" rel="noopener">Docs (BM)</a>
+        ·
+        <a href="https://github.com/nuzlee/munumail/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Language toggle
+    const langBtns = document.querySelectorAll('[data-lang]');
+    const docsNavLink = document.getElementById('docsNavLink');
+    const docsHeroBtn = document.getElementById('docsHeroBtn');
+
+    function setLang(lang) {
+      document.documentElement.lang = lang === 'my' ? 'ms' : 'en';
+      langBtns.forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+      document.querySelectorAll('[data-en][data-my]').forEach(el => {
+        el.textContent = el.dataset[lang];
+      });
+      const docsUrl = lang === 'my'
+        ? 'https://github.com/nuzlee/munumail/blob/main/docs/docs-my.md'
+        : 'https://github.com/nuzlee/munumail/blob/main/docs/docs-eng.md';
+      docsNavLink.href = docsUrl;
+      docsHeroBtn.href = docsUrl;
+    }
+
+    langBtns.forEach(btn => {
+      btn.addEventListener('click', () => setLang(btn.dataset.lang));
+    });
+
+    // Install tabs
+    const tabBtns = document.querySelectorAll('[data-tab]');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        tabBtns.forEach(b => b.classList.toggle('active', b === btn));
+        tabPanels.forEach(p => p.classList.toggle('active', p.id === 'tab-' + target));
+      });
+    });
+
+    // Copy buttons
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const pre = btn.parentElement.querySelector('pre');
+        try {
+          await navigator.clipboard.writeText(pre.textContent);
+          const orig = btn.textContent;
+          btn.textContent = 'Copied!';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove('copied');
+          }, 1500);
+        } catch (e) {
+          btn.textContent = 'Error';
+        }
+      });
+    });
+  </script>
+</body>
+</html>
