@@ -355,7 +355,7 @@
         <a class="hide-sm" href="#features" data-en="Features" data-my="Ciri-ciri">Features</a>
         <a href="#install" data-en="Install" data-my="Pasang">Install</a>
         <a href="#guide" data-en="Guide" data-my="Panduan">Guide</a>
-        <a class="hide-sm" href="#docs" id="docsNavLink">Docs</a>
+        <a class="hide-sm" href="docs-eng" id="docsNavLink">Docs</a>
         <a class="hide-sm" href="https://github.com/nuzlee/munumail" target="_blank" rel="noopener">GitHub</a>
         <div class="lang-toggle" role="group" aria-label="Language">
           <button type="button" class="active" data-lang="en">EN</button>
@@ -559,9 +559,9 @@ munumail --enable-relays</pre>
         <a href="https://nuzlee.dev" target="_blank" rel="noopener">nuzlee.dev</a>
       </div>
       <div>
-        <a href="#docs" target="_blank" rel="noopener">Docs (EN)</a>
+        <a href="docs-eng" target="_blank" rel="noopener">Docs (EN)</a>
         ·
-        <a href="#docs" target="_blank" rel="noopener">Docs (BM)</a>
+        <a href="docs-eng" target="_blank" rel="noopener">Docs (BM)</a>
         ·
         <a href="https://github.com/nuzlee/munumail/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
       </div>
@@ -581,8 +581,8 @@ munumail --enable-relays</pre>
         el.textContent = el.dataset[lang];
       });
       const docsUrl = lang === 'my'
-        ? '#docs'
-        : '#docs';
+        ? 'docs-eng'
+        : 'docs-eng';
       docsNavLink.href = docsUrl;
       docsHeroBtn.href = docsUrl;
     }
