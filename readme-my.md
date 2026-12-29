@@ -6,7 +6,7 @@ Tangkap, pratonton, uji dan urus e-mel semasa pembangunan — tanpa pelayan mel 
 
 🌐 [English](README.md) · **Bahasa Melayu** · [Docs (EN)](docs/docs-eng.md) · [Docs (MY)](docs/docs-my.md)
 
-![MunuMail Web UI](docs/preview.gif?v=3)
+![MunuMail Web UI](docs/preview.gif?v=4)
 
 ## 🚀 Pasang
 

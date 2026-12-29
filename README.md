@@ -6,7 +6,7 @@ Capture, preview, test, and manage emails during development — no real mail se
 
 🌐 **English** · [Bahasa Melayu](readme-my.md) · [Docs (EN)](docs/docs-eng.md) · [Docs (MY)](docs/docs-my.md)
 
-![MunuMail Web UI](docs/preview.gif?v=3)
+![MunuMail Web UI](docs/preview.gif?v=4)
 
 ## 🚀 Install
 
