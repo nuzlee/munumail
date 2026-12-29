@@ -23,6 +23,33 @@
       --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
 
+    :root[data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent-soft: rgba(59, 130, 246, 0.1);
+    }
+
+    :root[data-theme="light"] header {
+      background: rgba(248, 250, 252, 0.85);
+      border-bottom-color: var(--border);
+    }
+
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.85rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .theme-btn:hover { border-color: var(--accent); }
+
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
@@ -74,8 +101,8 @@
       display: grid;
       place-items: center;
       border-radius: 9px;
-      background: var(--accent-soft);
-      border: 1px solid rgba(59, 130, 246, 0.35);
+      background: #f8fafc;
+      border: 1px solid var(--border);
       font-size: 1.05rem;
     }
     .nav-links {
@@ -363,6 +390,7 @@
           <button type="button" class="active" data-lang="en">EN</button>
           <button type="button" data-lang="my">BM</button>
         </div>
+        <button type="button" class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">☀️</button>
       </nav>
     </div>
   </header>
@@ -571,6 +599,24 @@ munumail --enable-relays</pre>
   </footer>
 
   <script>
+    // Theme toggle
+    const themeBtn = document.getElementById('themeBtn');
+    function applyTheme(theme) {
+      if (theme === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+        themeBtn.textContent = '🌙';
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+        themeBtn.textContent = '☀️';
+      }
+      localStorage.setItem('munumail-theme', theme);
+    }
+    applyTheme(localStorage.getItem('munumail-theme') || 'dark');
+    themeBtn.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      applyTheme(next);
+    });
+
     // Language toggle
     const langBtns = document.querySelectorAll('[data-lang]');
     const docsNavLink = document.getElementById('docsNavLink');
