@@ -28,8 +28,26 @@ curl.exe -fL "https://github.com/nuzlee/munumail/releases/latest/download/munuma
 
 ### Standalone (Linux / macOS)
 
+**Linux (amd64)**
+
 ```bash
-curl -L https://github.com/nuzlee/munumail/releases/latest/download/munumail-linux-amd64 -o munumail
+curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-linux-amd64 -o munumail
+chmod +x munumail
+sudo mv munumail /usr/local/bin/munumail
+```
+
+**macOS (Apple Silicon / arm64)**
+
+```bash
+curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-darwin-arm64 -o munumail
+chmod +x munumail
+sudo mv munumail /usr/local/bin/munumail
+```
+
+**macOS (Intel / amd64)**
+
+```bash
+curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-darwin-amd64 -o munumail
 chmod +x munumail
 sudo mv munumail /usr/local/bin/munumail
 ```

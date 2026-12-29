@@ -54,15 +54,30 @@ Download the prebuilt binary for your OS from [GitHub Releases](https://github.c
   # Run inside any project folder
   munumail
   ```
-- **Linux / macOS:**
+- **Linux (amd64):**
   ```bash
-  curl -L https://github.com/nuzlee/munumail/releases/latest/download/munumail-linux-amd64 -o munumail
+  curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-linux-amd64 -o munumail
   chmod +x munumail
   sudo mv munumail /usr/local/bin/munumail
   # Run inside any project folder
   munumail
   ```
-  *(Use `munumail-darwin-amd64` or `munumail-darwin-arm64` on macOS if available in Releases.)*
+- **macOS (Apple Silicon / arm64):**
+  ```bash
+  curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-darwin-arm64 -o munumail
+  chmod +x munumail
+  sudo mv munumail /usr/local/bin/munumail
+  # Run inside any project folder
+  munumail
+  ```
+- **macOS (Intel / amd64):**
+  ```bash
+  curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-darwin-amd64 -o munumail
+  chmod +x munumail
+  sudo mv munumail /usr/local/bin/munumail
+  # Run inside any project folder
+  munumail
+  ```
 
 ### Self-Update
 

@@ -54,15 +54,30 @@ Muat turun binari sedia guna untuk OS anda dari [GitHub Releases](https://github
   # Jalankan dalam mana-mana folder projek
   munumail
   ```
-- **Linux / macOS:**
+- **Linux (amd64):**
   ```bash
-  curl -L https://github.com/nuzlee/munumail/releases/latest/download/munumail-linux-amd64 -o munumail
+  curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-linux-amd64 -o munumail
   chmod +x munumail
   sudo mv munumail /usr/local/bin/munumail
   # Jalankan dalam mana-mana folder projek
   munumail
   ```
-  *(Gunakan `munumail-darwin-amd64` atau `munumail-darwin-arm64` pada macOS jika tersedia dalam Releases.)*
+- **macOS (Apple Silicon / arm64):**
+  ```bash
+  curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-darwin-arm64 -o munumail
+  chmod +x munumail
+  sudo mv munumail /usr/local/bin/munumail
+  # Jalankan dalam mana-mana folder projek
+  munumail
+  ```
+- **macOS (Intel / amd64):**
+  ```bash
+  curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-darwin-amd64 -o munumail
+  chmod +x munumail
+  sudo mv munumail /usr/local/bin/munumail
+  # Jalankan dalam mana-mana folder projek
+  munumail
+  ```
 
 ### Kemas Kini Sendiri
 
