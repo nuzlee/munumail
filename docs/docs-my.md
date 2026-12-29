@@ -47,12 +47,17 @@ Muat turun binari sedia guna untuk OS anda dari [GitHub Releases](https://github
 
 - **Windows (PowerShell):**
   ```powershell
-  mkdir "$env:LOCALAPPDATA\munumail" -Force
+  mkdir "$env:LOCALAPPDATA\munumail" -Force | Out-Null
   Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile "$env:LOCALAPPDATA\munumail\munumail.exe"
   # Pilihan: tambah ke PATH Pengguna
   [Environment]::SetEnvironmentVariable('Path', ([Environment]::GetEnvironmentVariable('Path','User') + ";$env:LOCALAPPDATA\munumail"), 'User')
   # Jalankan dalam mana-mana folder projek
-  munumail
+  & "$env:LOCALAPPDATA\munumail\munumail.exe"
+  ```
+- **Windows (CMD):**
+  ```cmd
+  mkdir "%LOCALAPPDATA%\munumail" 2>nul
+  curl.exe -fL "https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe" -o "%LOCALAPPDATA%\munumail\munumail.exe" && "%LOCALAPPDATA%\munumail\munumail.exe"
   ```
 - **Linux (amd64):**
   ```bash
