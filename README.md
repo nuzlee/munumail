@@ -88,7 +88,7 @@ munumail --update
 # Uninstall
 munumail --uninstall
 
-# Manage conflicting local mail relays
+# Manage conflicting local mail relays (modifies Laragon usr/Procfile with .munumail.bak backup)
 munumail --list-relays
 munumail --disable-relays
 munumail --enable-relays

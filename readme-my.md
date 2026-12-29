@@ -88,7 +88,7 @@ munumail --update
 # Nyahpasang
 munumail --uninstall
 
-# Urus mail relay tempatan yang bertindih
+# Urus mail relay tempatan yang bertindih (mengubah usr/Procfile Laragon dengan sandaran .munumail.bak)
 munumail --list-relays
 munumail --disable-relays
 munumail --enable-relays
