@@ -4,7 +4,7 @@
 
 Capture, preview, test, and manage emails during development — no real mail server or runtime dependencies needed.
 
-🌐 **English** · [Bahasa Melayu](readme-my.md) · [Docs (EN)](https://nuzlee.github.io/munumail/docs-eng) · [Docs (MY)](https://nuzlee.github.io/munumail/docs-my)
+🌐 **English** · [Bahasa Melayu](readme-my.md) · [Docs (EN)](https://nuzlee.github.io/munumail/#docs) · [Docs (MY)](https://nuzlee.github.io/munumail/#docs)
 
 ![MunuMail Web UI](docs/preview.gif?v=4)
 
@@ -100,7 +100,7 @@ munumail --enable-relays
 
 ## 📖 Full Documentation
 
-See **[Docs (EN)](https://nuzlee.github.io/munumail/docs-eng)** (English) or **[Docs (MY)](https://nuzlee.github.io/munumail/docs-my)** (Bahasa Melayu) for all CLI flags, environment variables, REST API endpoints, SMTP/POP3/TLS/Webhook setup, and testing tools.
+See **[Docs (EN)](https://nuzlee.github.io/munumail/#docs)** (English) or **[Docs (MY)](https://nuzlee.github.io/munumail/#docs)** (Bahasa Melayu) for all CLI flags, environment variables, REST API endpoints, SMTP/POP3/TLS/Webhook setup, and testing tools.
 
 ---
 

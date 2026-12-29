@@ -355,7 +355,7 @@
         <a class="hide-sm" href="#features" data-en="Features" data-my="Ciri-ciri">Features</a>
         <a href="#install" data-en="Install" data-my="Pasang">Install</a>
         <a href="#guide" data-en="Guide" data-my="Panduan">Guide</a>
-        <a class="hide-sm" href="docs-eng" id="docsNavLink">Docs</a>
+        <a class="hide-sm" href="#docs" id="docsNavLink">Docs</a>
         <a class="hide-sm" href="https://github.com/nuzlee/munumail" target="_blank" rel="noopener">GitHub</a>
         <div class="lang-toggle" role="group" aria-label="Language">
           <button type="button" class="active" data-lang="en">EN</button>
@@ -381,7 +381,7 @@
       <div class="cta-row">
         <a class="btn btn-primary" href="#install" data-en="Get Started" data-my="Mula Sekarang">Get Started</a>
         <a class="btn btn-secondary" href="https://github.com/nuzlee/munumail/releases/latest" target="_blank" rel="noopener" data-en="Latest Release" data-my="Versi Terkini">Latest Release</a>
-        <a class="btn btn-secondary" id="docsHeroBtn" href="docs-eng" target="_blank" rel="noopener" data-en="Full Documentation" data-my="Dokumentasi Penuh">Full Documentation</a>
+        <a class="btn btn-secondary" id="docsHeroBtn" href="#docs" target="_blank" rel="noopener" data-en="Full Documentation" data-my="Dokumentasi Penuh">Full Documentation</a>
       </div>
       <div class="preview-wrap">
         <img src="preview.gif?v=4" alt="MunuMail Web UI Preview" loading="eager" />
@@ -559,9 +559,9 @@ munumail --enable-relays</pre>
         <a href="https://nuzlee.dev" target="_blank" rel="noopener">nuzlee.dev</a>
       </div>
       <div>
-        <a href="docs-eng" target="_blank" rel="noopener">Docs (EN)</a>
+        <a href="#docs" target="_blank" rel="noopener">Docs (EN)</a>
         ·
-        <a href="docs-my" target="_blank" rel="noopener">Docs (BM)</a>
+        <a href="#docs" target="_blank" rel="noopener">Docs (BM)</a>
         ·
         <a href="https://github.com/nuzlee/munumail/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
       </div>
@@ -581,8 +581,8 @@ munumail --enable-relays</pre>
         el.textContent = el.dataset[lang];
       });
       const docsUrl = lang === 'my'
-        ? 'docs-my'
-        : 'docs-eng';
+        ? '#docs'
+        : '#docs';
       docsNavLink.href = docsUrl;
       docsHeroBtn.href = docsUrl;
     }
