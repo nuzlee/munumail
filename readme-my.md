@@ -4,7 +4,7 @@
 
 Tangkap, pratonton, uji dan urus e-mel semasa pembangunan — tanpa pelayan mel sebenar atau kebergantungan runtime.
 
-🌐 [English](README.md) · **Bahasa Melayu** · [Docs (EN)](docs/docs-eng.md) · [Docs (MY)](docs/docs-my.md)
+🌐 [English](README.md) · **Bahasa Melayu** · [Docs (EN)](https://nuzlee.github.io/munumail/docs-eng) · [Docs (MY)](https://nuzlee.github.io/munumail/docs-my)
 
 ![MunuMail Web UI](docs/preview.gif?v=4)
 
@@ -100,7 +100,7 @@ munumail --enable-relays
 
 ## 📖 Dokumentasi Penuh
 
-Lihat **[docs/docs-eng.md](docs/docs-eng.md)** (English) atau **[docs/docs-my.md](docs/docs-my.md)** (Bahasa Melayu) untuk semua flag CLI, pemboleh ubah env, endpoint REST API, tetapan SMTP/POP3/TLS/Webhook, dan alat ujian.
+Lihat **[Docs (EN)](https://nuzlee.github.io/munumail/docs-eng)** (English) atau **[Docs (MY)](https://nuzlee.github.io/munumail/docs-my)** (Bahasa Melayu) untuk semua flag CLI, pemboleh ubah env, endpoint REST API, tetapan SMTP/POP3/TLS/Webhook, dan alat ujian.
 
 ---
 
