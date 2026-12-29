@@ -1,6 +1,6 @@
 # 📬 MunuMail — Full Documentation
 
-[← Back to README](README.md) · [Bahasa Melayu](docs-my.md)
+[← Back to Main Page](https://nuzlee.github.io/munumail/) · [Bahasa Melayu](docs-my)
 
 MunuMail is an ultra-lightweight local SMTP server (single binary) for capturing, previewing, testing, and managing emails during development.
 

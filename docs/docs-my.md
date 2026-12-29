@@ -1,6 +1,6 @@
 # 📬 MunuMail — Dokumentasi Lengkap
 
-[← Kembali ke README](README.md) · [English](docs-eng.md)
+[← Kembali ke Halaman Utama](https://nuzlee.github.io/munumail/) · [English](docs-eng)
 
 MunuMail ialah pelayan SMTP tempatan yang sangat ringan (satu binari) untuk menangkap, memapar pratonton, menguji dan mengurus e-mel semasa pembangunan.
 
