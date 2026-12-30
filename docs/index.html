@@ -399,10 +399,11 @@
     /* Split cards: Install & Guide */
     .split-card {
       display: grid;
-      grid-template-columns: 0.82fr 1.18fr;
+      grid-template-columns: 0.72fr 1.28fr;
       gap: 28px;
       align-items: start;
     }
+    .split-card > * { min-width: 0; }
     .split-head {
       display: flex;
       align-items: center;
@@ -455,6 +456,7 @@
       background: rgba(7, 12, 17, 0.9);
       overflow: hidden;
       margin-bottom: 12px;
+      max-width: 100%;
     }
     .code-shell:last-child { margin-bottom: 0; }
     .code-top {
