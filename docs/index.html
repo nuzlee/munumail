@@ -739,7 +739,7 @@
       <div class="split-card" style="align-items:center;">
         <div style="text-align:center;">
           <div style="display:inline-flex;align-items:center;gap:10px;margin-bottom:6px;">
-            <animate-icons name="star" size="24" style="color:var(--mint);"></animate-icons>
+            <animate-icons name="star" size="24" style="color:#f59e0b;"></animate-icons>
             <h2 style="margin:0;font-size:1.45rem;" data-en="Rate MunuMail" data-my="Nilai MunuMail">Rate MunuMail</h2>
           </div>
           <p style="margin:0 0 18px;color:var(--muted);font-size:0.9rem;"
@@ -760,7 +760,7 @@
         <div style="padding:18px 20px;border-radius:14px;border:1px solid var(--border);background:var(--bg-card-2);">
           <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;">
             <div>
-              <span id="avgRating" style="font-size:2rem;font-weight:800;color:var(--mint);line-height:1;">0.0</span>
+              <span id="avgRating" style="font-size:2rem;font-weight:800;color:#f59e0b;line-height:1;">0.0</span>
               <span style="font-size:0.9rem;color:var(--muted);">/ 5</span>
             </div>
             <div style="text-align:right;">
@@ -891,14 +891,14 @@
       function paintStars(n) {
         stars.forEach(s => {
           const active = parseInt(s.dataset.val, 10) <= n;
-          s.style.color = active ? 'var(--mint)' : 'rgba(148,163,184,0.4)';
+          s.style.color = active ? '#f59e0b' : 'rgba(148,163,184,0.4)';
           s.style.cursor = rating > 0 ? 'default' : 'pointer';
         });
       }
       function renderStatus() {
         if (!statusEl) return;
         if (rating > 0) {
-          statusEl.style.color = 'var(--mint)';
+          statusEl.style.color = '#f59e0b';
           statusEl.textContent = `Starred! You rated ${rating}/5 stars.`;
         } else {
           statusEl.style.color = 'var(--muted)';
@@ -924,7 +924,7 @@
               <div style="display:grid;grid-template-columns:28px 1fr 28px;align-items:center;gap:8px;font-size:0.78rem;color:var(--muted);">
                 <span>${n}★</span>
                 <div style="height:8px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;">
-                  <div style="height:100%;width:${pct}%;background:var(--mint);border-radius:999px;transition:width .25s ease;"></div>
+                  <div style="height:100%;width:${pct}%;background:#f59e0b;border-radius:999px;transition:width .25s ease;"></div>
                 </div>
                 <span style="text-align:right;color:var(--text);font-weight:600;">${count}</span>
               </div>`;
