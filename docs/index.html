@@ -557,8 +557,25 @@
       .stat { border-right: 0; }
       .cta-banner { flex-direction: column; align-items: flex-start; }
     }
+    .menu-btn { display: none; }
     @media (max-width: 640px) {
-      .nav-center { display: none; }
+      .nav-center {
+        display: none;
+        position: absolute;
+        top: 68px;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        padding: 12px 4%;
+        background: rgba(7, 13, 18, 0.96);
+        backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--border);
+      }
+      body.light .nav-center { background: rgba(243, 247, 245, 0.98); }
+      .nav-center.open { display: flex; }
+      .menu-btn { display: inline-flex; }
       .gh-pill span { display: none; }
     }
   </style>
@@ -589,6 +606,9 @@
         <a class="icon-btn" href="https://github.com/nuzlee/munumail" target="_blank" rel="noopener" aria-label="View on GitHub" title="View on GitHub">
           <animate-icons name="github" size="16"></animate-icons>
         </a>
+        <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false">
+          <animate-icons name="menu" size="18"></animate-icons>
+        </button>
       </div>
     </div>
   </header>
@@ -855,6 +875,14 @@
     document.getElementById('themeBtn').addEventListener('click', () => {
       document.body.classList.toggle('light');
     });
+    const menuBtn = document.getElementById('menuBtn');
+    const navCenter = document.querySelector('.nav-center');
+    if (menuBtn && navCenter) {
+      menuBtn.addEventListener('click', () => {
+        const open = navCenter.classList.toggle('open');
+        menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    }
 
     const tabBtns = document.querySelectorAll('[data-tab]');
     const tabPanels = document.querySelectorAll('.tab-panel');
