@@ -728,33 +728,33 @@
       </div>
     </section>
 
-    <!-- Star Rating Card -->
-    <section class="glass-card" id="feedback">
+    <!-- Combined Rate & Visitors Card -->
+    <section class="glass-card" id="feedback" style="background:radial-gradient(500px 220px at 0% 0%,rgba(245,158,11,0.10),transparent 70%),radial-gradient(500px 220px at 100% 100%,rgba(52,211,153,0.12),transparent 70%),var(--bg-card);padding:30px;">
       <div class="split-card" style="align-items:center;">
         <div style="text-align:center;">
           <div style="display:inline-flex;align-items:center;gap:10px;margin-bottom:6px;">
             <animate-icons name="star" size="24" style="color:#f59e0b;"></animate-icons>
-            <h2 style="margin:0;font-size:1.45rem;" data-en="Rate MunuMail" data-my="Nilai MunuMail">Rate MunuMail</h2>
+            <h2 style="margin:0;font-size:1.5rem;letter-spacing:-0.02em;" data-en="Rate MunuMail" data-my="Nilai MunuMail">Rate MunuMail</h2>
           </div>
           <p style="margin:0 0 18px;color:var(--muted);font-size:0.9rem;"
              data-en="Choose your rating from 1 to 5 stars."
              data-my="Pilih penilaian anda daripada 1 hingga 5 bintang.">
             Choose your rating from 1 to 5 stars.
           </p>
-          <div id="starPicker" style="display:inline-flex;gap:10px;margin-bottom:14px;" role="group" aria-label="Star rating">
-            <button type="button" class="rate-star" data-val="1" aria-label="1 star" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
-            <button type="button" class="rate-star" data-val="2" aria-label="2 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
-            <button type="button" class="rate-star" data-val="3" aria-label="3 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
-            <button type="button" class="rate-star" data-val="4" aria-label="4 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
-            <button type="button" class="rate-star" data-val="5" aria-label="5 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
+          <div id="starPicker" style="display:inline-flex;gap:10px;padding:8px 18px;border-radius:999px;border:1px solid var(--border);background:var(--bg-card-2);margin-bottom:14px;" role="group" aria-label="Star rating">
+            <button type="button" class="rate-star" data-val="1" aria-label="1 star" style="background:none;border:0;font-size:2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
+            <button type="button" class="rate-star" data-val="2" aria-label="2 stars" style="background:none;border:0;font-size:2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
+            <button type="button" class="rate-star" data-val="3" aria-label="3 stars" style="background:none;border:0;font-size:2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
+            <button type="button" class="rate-star" data-val="4" aria-label="4 stars" style="background:none;border:0;font-size:2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
+            <button type="button" class="rate-star" data-val="5" aria-label="5 stars" style="background:none;border:0;font-size:2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
           </div>
-          <div id="rateStatus" style="font-size:0.88rem;color:var(--muted);min-height:22px;"></div>
+          <div id="rateStatus" style="font-size:0.86rem;color:var(--muted);min-height:22px;font-weight:500;"></div>
         </div>
 
-        <div style="padding:18px 20px;border-radius:14px;border:1px solid var(--border);background:var(--bg-card-2);">
+        <div style="padding:20px 22px;border-radius:16px;border:1px solid var(--border);background:var(--bg-card-2);">
           <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;">
             <div>
-              <span id="avgRating" style="font-size:2rem;font-weight:800;color:#f59e0b;line-height:1;">0.0</span>
+              <span id="avgRating" style="font-size:2.2rem;font-weight:800;color:#f59e0b;line-height:1;">0.0</span>
               <span style="font-size:0.9rem;color:var(--muted);">/ 5</span>
             </div>
             <div style="text-align:right;">
@@ -765,31 +765,27 @@
           <div id="ratingBars" style="display:grid;gap:7px;"></div>
         </div>
       </div>
-    </section>
 
-    <!-- Visitors Card -->
-    <section class="glass-card" id="visitors">
-      <div class="split-card" style="align-items:center;">
-        <div>
-          <div class="split-head">
-            <animate-icons name="monitor" size="24"></animate-icons>
-            <h2 data-en="Visitors" data-my="Pengunjung">Visitors</h2>
+      <div style="height:1px;background:var(--border);margin:24px 0 20px;"></div>
+
+      <div id="visitors" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div style="width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--mint-soft);border:1px solid var(--border-mint);color:var(--mint);">
+            <animate-icons name="monitor" size="20"></animate-icons>
           </div>
-          <p style="margin:0 0 14px;color:var(--muted);font-size:0.9rem;"
-             data-en="Live visitor count and countries visiting MunuMail Pages."
-             data-my="Jumlah pengunjung langsung dan negara yang melawat halaman MunuMail.">
-            Live visitor count and countries visiting MunuMail Pages.
-          </p>
-          <div style="display:flex;align-items:baseline;gap:10px;">
-            <span id="totalVisitors" style="font-size:2.4rem;font-weight:800;color:var(--mint);line-height:1;">0</span>
-            <span style="font-size:0.92rem;color:var(--muted);" data-en="total visitors" data-my="jumlah pengunjung">total visitors</span>
+          <div>
+            <div style="display:flex;align-items:baseline;gap:8px;">
+              <span id="totalVisitors" style="font-size:1.5rem;font-weight:800;color:var(--mint);line-height:1;">0</span>
+              <span style="font-size:0.86rem;color:var(--muted);" data-en="total visitors" data-my="jumlah pengunjung">total visitors</span>
+            </div>
+            <div style="font-size:0.74rem;color:var(--muted);display:flex;align-items:center;gap:6px;margin-top:2px;">
+              <span style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block;"></span>
+              <span data-en="Live visitor countries" data-my="Negara pengunjung langsung">Live visitor countries</span>
+            </div>
           </div>
         </div>
-        <div>
-          <div style="font-size:0.78rem;color:var(--muted);margin-bottom:10px;font-weight:600;" data-en="Countries" data-my="Negara Pengunjung">Countries</div>
-          <div id="visitorFlags" style="display:flex;flex-wrap:wrap;gap:8px;">
-            <span style="color:var(--muted);font-size:0.84rem;">Loading...</span>
-          </div>
+        <div id="visitorFlags" style="display:flex;flex-wrap:wrap;gap:8px;">
+          <span style="color:var(--muted);font-size:0.84rem;">Loading...</span>
         </div>
       </div>
     </section>
