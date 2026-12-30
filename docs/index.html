@@ -3,262 +3,601 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MunuMail — Ultra-lightweight local SMTP server for developers</title>
-  <link rel="icon" type="image/webp" href="logo.webp" />
-  <link rel="apple-touch-icon" href="logo.webp" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <title>munumail — Ultra-lightweight local SMTP server for developers</title>
   <meta name="description" content="Capture, preview, test, and manage emails during development — single binary, no real mail server or runtime dependencies needed." />
   <style>
     :root {
-      --bg: #09090b;
-      --bg-elev: #09090b;
-      --bg-card: #09090b;
-      --bg-muted: #18181b;
-      --border: #27272a;
-      --text: #fafafa;
-      --muted: #a1a1aa;
-      --accent: #fafafa;
-      --accent-hover: #e4e4e7;
-      --accent-fg: #09090b;
-      --accent-soft: #18181b;
-      --green: #22c55e;
+      --bg: #080d14;
+      --bg-elev: rgba(16, 24, 36, 0.72);
+      --bg-card: rgba(17, 25, 38, 0.68);
+      --bg-card-solid: #101824;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(110, 231, 183, 0.35);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --mint: #86efac;
+      --mint-strong: #6ee7b7;
+      --mint-deep: #10b981;
+      --mint-soft: rgba(52, 211, 153, 0.14);
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      --sans: "Poppins", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
 
-    :root[data-theme="light"] {
-      --bg: #ffffff;
-      --bg-elev: #ffffff;
-      --bg-card: #ffffff;
-      --bg-muted: #f4f4f5;
-      --border: #e4e4e7;
-      --text: #09090b;
-      --muted: #71717a;
-      --accent: #18181b;
-      --accent-hover: #27272a;
-      --accent-fg: #fafafa;
-      --accent-soft: #f4f4f5;
+    body.light {
+      --bg: #f4f7f6;
+      --bg-elev: rgba(255, 255, 255, 0.85);
+      --bg-card: rgba(255, 255, 255, 0.86);
+      --bg-card-solid: #ffffff;
+      --border: rgba(15, 23, 42, 0.12);
+      --border-strong: rgba(16, 185, 129, 0.45);
+      --text: #0f172a;
+      --muted: #475569;
+      --mint: #10b981;
+      --mint-strong: #059669;
+      --mint-soft: rgba(16, 185, 129, 0.12);
     }
-
-    :root[data-theme="light"] header {
-      background: rgba(255, 255, 255, 0.85);
-      border-bottom-color: var(--border);
-    }
-
-    .theme-btn {
-      border: 1px solid var(--border);
-      background: var(--bg-elev);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 5px 9px;
-      font-size: 0.85rem;
-      line-height: 1;
-      cursor: pointer;
-    }
-    .theme-btn:hover { border-color: var(--accent); }
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
       font-family: var(--sans);
-      background: var(--bg);
+      background:
+        radial-gradient(680px 420px at 84% 16%, rgba(52, 211, 153, 0.22), transparent 62%),
+        radial-gradient(520px 340px at 14% 24%, rgba(16, 185, 129, 0.11), transparent 64%),
+        radial-gradient(460px 320px at 6% 88%, rgba(139, 92, 246, 0.16), transparent 65%),
+        radial-gradient(540px 340px at 96% 86%, rgba(16, 185, 129, 0.12), transparent 66%),
+        var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
 
-    a { color: var(--text); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    body.light {
+      background:
+        radial-gradient(680px 420px at 84% 16%, rgba(52, 211, 153, 0.18), transparent 62%),
+        radial-gradient(520px 340px at 14% 24%, rgba(16, 185, 129, 0.08), transparent 64%),
+        var(--bg);
+    }
+
+    a { color: inherit; text-decoration: none; }
 
     .container {
-      width: min(1040px, 92%);
+      width: min(1140px, 92%);
       margin: 0 auto;
     }
 
-    /* Nav */
+    /* Header */
     header {
       position: sticky;
       top: 0;
-      z-index: 20;
-      backdrop-filter: blur(12px);
-      background: rgba(9, 9, 11, 0.82);
+      z-index: 30;
+      backdrop-filter: blur(14px);
+      background: rgba(8, 13, 20, 0.58);
       border-bottom: 1px solid var(--border);
+    }
+    body.light header {
+      background: rgba(244, 247, 246, 0.78);
     }
     .nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 64px;
+      height: 68px;
       gap: 16px;
     }
     .brand {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 10px;
       font-weight: 700;
-      font-size: 1.05rem;
+      font-size: 1.08rem;
+      letter-spacing: -0.02em;
+    }
+    .brand svg {
+      width: 24px;
+      height: 24px;
       color: var(--text);
-      text-decoration: none;
     }
-    .brand:hover { text-decoration: none; }
-    .brand-icon {
-      width: 32px;
-      height: 32px;
-      display: grid;
-      place-items: center;
-      border-radius: 9px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      font-size: 1.05rem;
-    }
-    .nav-links {
+    .nav-center {
       display: flex;
       align-items: center;
-      gap: 18px;
-      font-size: 0.92rem;
+      gap: 6px;
     }
-    .nav-links a { color: var(--muted); }
-    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .nav-center a {
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+    .nav-center a:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .nav-center a.active {
+      color: var(--mint);
+      background: var(--mint-soft);
+      border: 1px solid rgba(110, 231, 183, 0.28);
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--border-strong); }
 
     .lang-toggle {
       display: inline-flex;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       overflow: hidden;
       background: var(--bg-elev);
+      height: 36px;
     }
     .lang-toggle button {
       border: 0;
       background: transparent;
       color: var(--muted);
-      padding: 5px 10px;
-      font-size: 0.8rem;
-      font-weight: 600;
+      padding: 0 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
       cursor: pointer;
     }
     .lang-toggle button.active {
-      background: var(--accent);
-      color: var(--accent-fg);
+      background: var(--mint-soft);
+      color: var(--mint);
     }
+
+    .gh-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: border-color 0.15s ease;
+    }
+    .gh-pill:hover { border-color: var(--border-strong); }
 
     /* Hero */
     .hero {
-      padding: 68px 0 40px;
-      text-align: center;
+      padding: 58px 0 38px;
+      display: grid;
+      grid-template-columns: 1.02fr 1.08fr;
+      align-items: center;
+      gap: 44px;
     }
-    .badge {
+    .pill-badge {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 5px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(59, 130, 246, 0.35);
-      background: var(--accent-soft);
-      color: #93c5fd;
-      font-size: 0.82rem;
-      font-weight: 600;
-      margin-bottom: 18px;
+      border: 1px solid var(--border);
+      background: rgba(16, 24, 36, 0.72);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 500;
+      margin-bottom: 16px;
     }
-    h1 {
-      margin: 0 auto 14px;
-      max-width: 780px;
-      font-size: clamp(2rem, 4.8vw, 3.35rem);
-      line-height: 1.12;
-      letter-spacing: -0.025em;
+    body.light .pill-badge {
+      background: rgba(255, 255, 255, 0.85);
     }
-    .subtitle {
-      margin: 0 auto 28px;
-      max-width: 640px;
-      color: var(--muted);
+    .hero h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2.8rem, 5.4vw, 4.1rem);
+      line-height: 1.04;
+      letter-spacing: -0.035em;
+      font-weight: 800;
+    }
+    .hero-desc {
+      margin: 0 0 26px;
+      max-width: 470px;
       font-size: 1.08rem;
+      color: var(--muted);
+      line-height: 1.6;
     }
     .cta-row {
       display: flex;
       flex-wrap: wrap;
-      justify-content: center;
       gap: 12px;
-      margin-bottom: 36px;
+      margin-bottom: 22px;
     }
     .btn {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 11px 18px;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 0.95rem;
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-size: 0.94rem;
+      font-weight: 700;
       border: 1px solid transparent;
       cursor: pointer;
-      text-decoration: none;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    .btn:hover { text-decoration: none; }
-    .btn-primary {
-      background: var(--accent);
-      color: var(--accent-fg);
+    .btn:hover { transform: translateY(-1px); }
+    .btn-mint {
+      background: linear-gradient(135deg, #86efac, #6ee7b7);
+      color: #052e16;
+      box-shadow: 0 8px 28px rgba(52, 211, 153, 0.25);
     }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-secondary {
-      background: var(--bg-elev);
+    .btn-mint:hover {
+      background: linear-gradient(135deg, #a7f3d0, #6ee7b7);
+    }
+    .btn-outline {
+      background: rgba(16, 24, 36, 0.72);
       border-color: var(--border);
       color: var(--text);
     }
-    .btn-secondary:hover { border-color: #3b4f72; }
+    body.light .btn-outline { background: #fff; }
+    .btn-outline:hover { border-color: var(--border-strong); }
 
-    .preview-wrap {
-      border-radius: 16px;
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 9px;
       border: 1px solid var(--border);
-      background: var(--bg-elev);
-      padding: 10px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-    }
-    .preview-wrap img {
-      display: block;
-      width: 100%;
-      height: auto;
-      border-radius: 10px;
-    }
-
-    /* Sections */
-    section {
-      padding: 52px 0;
-    }
-    .section-title {
-      font-size: 1.7rem;
-      margin: 0 0 8px;
-      letter-spacing: -0.02em;
-    }
-    .section-sub {
+      background: rgba(16, 24, 36, 0.62);
       color: var(--muted);
-      margin: 0 0 24px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    body.light .meta-pill { background: rgba(255, 255, 255, 0.8); }
+    .meta-pill strong { color: var(--text); }
+
+    /* Browser Mockup */
+    .mockup-stage {
+      position: relative;
+      perspective: 1200px;
+    }
+    .sparks {
+      position: absolute;
+      top: -14px;
+      right: -12px;
+      width: 34px;
+      height: 34px;
+      color: var(--mint);
+      pointer-events: none;
+    }
+    .browser-card {
+      position: relative;
+      border-radius: 18px;
+      border: 1px solid rgba(134, 239, 172, 0.42);
+      background: linear-gradient(160deg, rgba(16, 29, 34, 0.94), rgba(11, 17, 26, 0.95));
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(134, 239, 172, 0.14),
+        0 0 48px rgba(52, 211, 153, 0.16);
+      transform: rotateY(-7deg) rotateX(2deg) rotate(-1deg);
+      overflow: hidden;
+      transition: transform 0.25s ease;
+    }
+    .browser-card:hover {
+      transform: rotateY(-2deg) rotateX(1deg) rotate(0deg);
+    }
+    .browser-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(10, 16, 24, 0.72);
+    }
+    .dots {
+      display: flex;
+      gap: 6px;
+    }
+    .dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+    .dot-r { background: #ef4444; }
+    .dot-y { background: #f59e0b; }
+    .dot-g { background: #22c55e; }
+    .url-bar {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+      font-size: 0.76rem;
+      font-family: var(--mono);
+    }
+    .browser-body {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 0.92fr 1.28fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    .mock-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 16px 10px;
+    }
+    .mock-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: #f1f5f9;
+      margin-bottom: 18px;
+      align-self: flex-start;
+    }
+    .mock-brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      background: rgba(110, 231, 183, 0.18);
+      color: #6ee7b7;
+    }
+    .mock-env {
+      color: #a7f3d0;
+      margin-bottom: 8px;
+    }
+    .mock-label {
+      font-size: 0.76rem;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+    .mock-addr {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(15, 23, 34, 0.9);
+      border: 1px solid rgba(110, 231, 183, 0.25);
+      color: #e2e8f0;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+    }
+    .mock-inbox {
+      background: rgba(15, 23, 34, 0.74);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .mock-inbox-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 10px;
+    }
+    .mail-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(148, 163, 184, 0.09);
+      margin-bottom: 8px;
+      font-size: 0.75rem;
+    }
+    .mail-row:last-child { margin-bottom: 0; }
+    .mail-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #f1f5f9;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mail-time {
+      color: #64748b;
+      font-size: 0.68rem;
+      white-space: nowrap;
     }
 
-    /* Feature cards */
-    .grid-3 {
+    /* Bento Feature + Stats Row */
+    .bento-top {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(3, 1fr) 1.35fr;
       gap: 16px;
+      margin: 14px 0 16px;
     }
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
+      border-radius: 18px;
+      padding: 22px;
+      backdrop-filter: blur(12px);
     }
-    .card h3 {
-      margin: 0 0 8px;
-      font-size: 1.05rem;
+    .feature-card {
+      background: linear-gradient(155deg, rgba(16, 40, 38, 0.62), rgba(16, 24, 36, 0.72));
     }
-    .card p {
+    body.light .feature-card {
+      background: linear-gradient(155deg, rgba(236, 253, 245, 0.9), rgba(255, 255, 255, 0.95));
+    }
+    .feature-icon {
+      width: 34px;
+      height: 34px;
+      color: var(--mint);
+      margin-bottom: 12px;
+    }
+    .feature-card h3 {
+      margin: 0 0 6px;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+    .feature-card p {
       margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .stats-card {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+    .stat-item svg {
+      width: 22px;
+      height: 22px;
+      color: var(--mint);
+      margin-bottom: 6px;
+    }
+    .stat-val {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Project Overview Bento */
+    .overview-card {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+      padding: 20px;
+      margin-bottom: 52px;
+    }
+    .overview-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12px 10px;
+    }
+    .overview-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0 0 10px;
+    }
+    .overview-title svg { color: var(--mint); width: 28px; height: 28px; }
+    .overview-left p {
+      margin: 0 0 18px;
       color: var(--muted);
       font-size: 0.94rem;
     }
+    .overview-art {
+      border-radius: 16px;
+      background:
+        radial-gradient(circle at 30% 20%, rgba(134, 239, 172, 0.35), transparent 55%),
+        linear-gradient(135deg, #0d3b33, #175c49 52%, #0b2926);
+      border: 1px solid rgba(110, 231, 183, 0.25);
+      display: grid;
+      place-items: center;
+      min-height: 170px;
+      position: relative;
+      overflow: hidden;
+    }
+    .overview-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      justify-content: center;
+    }
+    .mini-box {
+      background: rgba(11, 17, 26, 0.56);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 16px;
+    }
+    body.light .mini-box { background: rgba(241, 245, 249, 0.7); }
+    .mini-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .mini-head svg { color: var(--mint); width: 18px; height: 18px; }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .chip {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+    .chip.mint {
+      border-color: rgba(110, 231, 183, 0.35);
+      background: var(--mint-soft);
+      color: var(--mint);
+    }
 
-    /* Install tabs */
+    /* Sections below fold */
+    section.block {
+      padding: 36px 0 18px;
+    }
+    .section-title {
+      font-size: 1.65rem;
+      margin: 0 0 6px;
+      letter-spacing: -0.02em;
+    }
+    .section-sub {
+      color: var(--muted);
+      margin: 0 0 20px;
+      font-size: 0.96rem;
+    }
+
     .tabs {
       display: flex;
       flex-wrap: wrap;
@@ -267,115 +606,95 @@
     }
     .tab-btn {
       padding: 8px 14px;
-      border-radius: 9px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--bg-elev);
       color: var(--muted);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
     }
     .tab-btn.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: var(--text);
+      background: var(--mint-soft);
+      border-color: rgba(110, 231, 183, 0.42);
+      color: var(--mint);
     }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
     .note {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: #fde68a;
       background: rgba(245, 158, 11, 0.1);
       border: 1px solid rgba(245, 158, 11, 0.3);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 10px 14px;
       margin-bottom: 14px;
     }
-    :root[data-theme="light"] .note {
+    body.light .note {
       color: #92400e;
-      background: #fef3c7;
-      border-color: #fcd34d;
-    }
-    :root[data-theme="light"] .badge,
-    :root[data-theme="light"] .endpoint code {
-      color: var(--text);
+      background: rgba(245, 158, 11, 0.14);
     }
 
+    .code-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 12px 0 6px;
+      font-weight: 600;
+    }
     .code-box {
       position: relative;
-      background: #0d131f;
+      background: rgba(7, 11, 18, 0.85);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 56px 16px 16px;
+      border-radius: 14px;
+      padding: 15px 72px 15px 16px;
       overflow-x: auto;
       margin-bottom: 12px;
     }
+    body.light .code-box { background: #0f172a; }
     .code-box pre {
       margin: 0;
       font-family: var(--mono);
-      font-size: 0.86rem;
-      color: #dbeafe;
+      font-size: 0.84rem;
+      color: #d1fae5;
       white-space: pre;
     }
     .copy-btn {
       position: absolute;
       top: 10px;
       right: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg-elev);
-      color: var(--text);
-      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(16, 24, 36, 0.9);
+      color: #e2e8f0;
+      border-radius: 8px;
       padding: 5px 10px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .copy-btn:hover { border-color: var(--accent); }
-    .copy-btn.copied {
-      border-color: var(--green);
-      color: var(--green);
-    }
+    .copy-btn:hover { border-color: var(--mint); color: var(--mint); }
+    .copy-btn.copied { border-color: var(--mint); color: var(--mint); }
 
-    .code-label {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin: 14px 0 6px;
-      font-weight: 600;
-    }
-
-    /* Info pills */
-    .endpoints {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 12px;
-      margin-top: 18px;
-    }
-    .endpoint {
-      background: var(--bg-card);
+    .preview-frame {
+      margin-top: 16px;
+      border-radius: 18px;
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
+      background: var(--bg-card);
+      padding: 10px;
     }
-    .endpoint span {
+    .preview-frame img {
       display: block;
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .endpoint code {
-      font-family: var(--mono);
-      font-size: 0.92rem;
-      color: #93c5fd;
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
     }
 
     footer {
+      margin-top: 56px;
       border-top: 1px solid var(--border);
-      padding: 28px 0 40px;
+      padding: 26px 0 38px;
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
     .footer-inner {
       display: flex;
@@ -384,10 +703,19 @@
       align-items: center;
       gap: 12px;
     }
+    footer a:hover { color: var(--mint); }
 
+    @media (max-width: 980px) {
+      .hero { grid-template-columns: 1fr; padding-top: 40px; }
+      .browser-card { transform: none; }
+      .bento-top { grid-template-columns: 1fr 1fr; }
+      .overview-card { grid-template-columns: 1fr; }
+    }
     @media (max-width: 640px) {
-      .nav-links .hide-sm { display: none; }
-      .hero { padding-top: 48px; }
+      .nav-center { display: none; }
+      .bento-top { grid-template-columns: 1fr; }
+      .browser-body { grid-template-columns: 1fr; }
+      .gh-pill span { display: none; }
     }
   </style>
 </head>
@@ -395,93 +723,279 @@
   <header>
     <div class="container nav">
       <a class="brand" href="#">
-        <span class="brand-icon"><img src="logo.webp" alt="MunuMail" style="width:26px;height:26px;object-fit:contain;" /></span>
-        <span>MunuMail</span>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+        </svg>
+        <span>munumail</span>
       </a>
-      <nav class="nav-links">
-        <a class="hide-sm" href="#features" data-en="Features" data-my="Ciri-ciri">Features</a>
+
+      <nav class="nav-center" aria-label="Main">
+        <a class="active" href="#" data-en="Home" data-my="Utama">Home</a>
         <a href="#install" data-en="Install" data-my="Pasang">Install</a>
+        <a id="docsNavLink" href="https://github.com/nuzlee/munumail/blob/main/docs/docs-eng.md" target="_blank" rel="noopener">Docs</a>
         <a href="#guide" data-en="Guide" data-my="Panduan">Guide</a>
-        <a class="hide-sm" href="docs-eng" id="docsNavLink">Docs</a>
-        <a class="hide-sm" href="https://github.com/nuzlee/munumail" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+
+      <div class="nav-right">
         <div class="lang-toggle" role="group" aria-label="Language">
           <button type="button" class="active" data-lang="en">EN</button>
           <button type="button" data-lang="my">BM</button>
         </div>
-        <button type="button" class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">☀️</button>
-      </nav>
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle theme" title="Toggle theme">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+        <a class="gh-pill" href="https://github.com/nuzlee/munumail" target="_blank" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+          </svg>
+          <span>View on GitHub</span>
+        </a>
+      </div>
     </div>
   </header>
 
   <main class="container">
+    <!-- Split Hero -->
     <section class="hero">
-      <div class="badge" data-en="Single binary · Zero runtime dependencies" data-my="Satu fail binary · Tanpa kebergantungan runtime">
-        Single binary · Zero runtime dependencies
+      <div>
+        <div class="pill-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+          </svg>
+          <span>GitHub Pages</span>
+        </div>
+
+        <h1>munumail</h1>
+        <p class="hero-desc"
+           data-en="Ultra-lightweight local SMTP server for developers. Capture, preview, test, and manage emails locally in a single binary."
+           data-my="Pelayan SMTP tempatan ultra-ringan untuk pembangun. Tangkap, pratonton, uji dan urus e-mel secara tempatan dalam satu fail binary.">
+          Ultra-lightweight local SMTP server for developers. Capture, preview, test, and manage emails locally in a single binary.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn btn-mint" href="#install">
+            <span data-en="Install MunuMail" data-my="Pasang MunuMail">Install MunuMail</span>
+            <span>↗</span>
+          </a>
+          <a class="btn btn-outline" href="https://github.com/nuzlee/munumail/releases/latest" target="_blank" rel="noopener">
+            <span data-en="Latest Release" data-my="Versi Terkini">Latest Release</span>
+          </a>
+        </div>
+
+        <div class="meta-pills">
+          <span class="meta-pill">⚡ <strong data-en="Single Binary" data-my="Satu Binary">Single Binary</strong></span>
+          <span class="meta-pill">🔒 <strong>STARTTLS &amp; AUTH</strong></span>
+          <span class="meta-pill">📄 <strong>MIT License</strong></span>
+        </div>
       </div>
-      <h1 data-en="Ultra-lightweight local SMTP server for developers" data-my="Pelayan SMTP tempatan ultra-ringan untuk pembangun">
-        Ultra-lightweight local SMTP server for developers
-      </h1>
-      <p class="subtitle"
-         data-en="Capture, preview, test, and manage emails during development — no real mail server or runtime dependencies needed."
-         data-my="Tangkap, pratonton, uji dan urus e-mel semasa pembangunan — tanpa pelayan mel sebenar atau kebergantungan runtime.">
-        Capture, preview, test, and manage emails during development — no real mail server or runtime dependencies needed.
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="#install" data-en="Get Started" data-my="Mula Sekarang">Get Started</a>
-        <a class="btn btn-secondary" href="https://github.com/nuzlee/munumail/releases/latest" target="_blank" rel="noopener" data-en="Latest Release" data-my="Versi Terkini">Latest Release</a>
-        <a class="btn btn-secondary" id="docsHeroBtn" href="docs-eng" data-en="Full Documentation" data-my="Dokumentasi Penuh">Full Documentation</a>
-      </div>
-      <div class="preview-wrap">
-        <img src="preview.gif?v=4" alt="MunuMail Web UI Preview" loading="eager" />
+
+      <!-- Stylized Browser Mockup -->
+      <div class="mockup-stage" aria-hidden="true">
+        <svg class="sparks" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <line x1="8" y1="22" x2="18" y2="8" />
+          <line x1="16" y1="24" x2="30" y2="18" />
+          <line x1="18" y1="30" x2="28" y2="30" />
+        </svg>
+
+        <div class="browser-card">
+          <div class="browser-bar">
+            <div class="dots">
+              <span class="dot-r"></span>
+              <span class="dot-y"></span>
+              <span class="dot-g"></span>
+            </div>
+            <div class="url-bar">🔒 http://127.0.0.1:8687</div>
+          </div>
+
+          <div class="browser-body">
+            <div class="mock-left">
+              <div class="mock-brand">
+                <span class="mock-brand-icon">✉</span>
+                <span>munumail</span>
+              </div>
+              <svg class="mock-env" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="3"/>
+                <path d="m22 7-10 6L2 7"/>
+              </svg>
+              <div class="mock-label" data-en="Local SMTP endpoint" data-my="Endpoint SMTP tempatan">Local SMTP endpoint</div>
+              <div class="mock-addr">
+                <span>127.0.0.1:2106</span>
+                <span style="color:#6ee7b7">⧉</span>
+              </div>
+            </div>
+
+            <div class="mock-inbox">
+              <div class="mock-inbox-head">
+                <span>📥</span>
+                <span>Inbox (3)</span>
+              </div>
+              <div class="mail-row">
+                <span class="mail-title">✉ Welcome to MunuMail ✨</span>
+                <span class="mail-time">2 min</span>
+              </div>
+              <div class="mail-row">
+                <span class="mail-title">✉ Verify your account</span>
+                <span class="mail-time">10 min</span>
+              </div>
+              <div class="mail-row">
+                <span class="mail-title">✉ Your login code is 482917</span>
+                <span class="mail-time">28 min</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section id="features">
-      <h2 class="section-title" data-en="Built for fast local email testing" data-my="Dibina untuk ujian e-mel tempatan yang pantas">
-        Built for fast local email testing
-      </h2>
-      <p class="section-sub"
-         data-en="Drop it into any project — Laravel, Node.js, Spring Boot, or Docker."
-         data-my="Gunakan dalam mana-mana projek — Laravel, Node.js, Spring Boot, atau Docker.">
-        Drop it into any project — Laravel, Node.js, Spring Boot, or Docker.
-      </p>
-      <div class="grid-3">
-        <div class="card">
-          <h3 data-en="⚡ Single Binary" data-my="⚡ Satu Fail Binary">⚡ Single Binary</h3>
-          <p data-en="No Node, Python, or Docker required. Just download and run on Windows, Linux, or macOS."
-             data-my="Tidak perlu Node, Python, atau Docker. Muat turun dan jalankan terus di Windows, Linux, atau macOS.">
-            No Node, Python, or Docker required. Just download and run on Windows, Linux, or macOS.
-          </p>
+    <!-- Bento Top Row -->
+    <section class="bento-top">
+      <div class="card feature-card">
+        <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+        <h3 data-en="Instant" data-my="Pantas">Instant</h3>
+        <p data-en="Download a single binary and run — zero runtime dependencies."
+           data-my="Muat turun satu fail binary dan terus jalankan — tanpa kebergantungan.">
+          Download a single binary and run — zero runtime dependencies.
+        </p>
+      </div>
+
+      <div class="card feature-card">
+        <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+        <h3 data-en="Local &amp; Safe" data-my="Tempatan &amp; Selamat">Local &amp; Safe</h3>
+        <p data-en="Emails stay on your machine. STARTTLS &amp; AUTH supported."
+           data-my="E-mel kekal di komputer anda. Menyokong STARTTLS &amp; AUTH.">
+          Emails stay on your machine. STARTTLS &amp; AUTH supported.
+        </p>
+      </div>
+
+      <div class="card feature-card">
+        <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+          <polyline points="2 17 12 22 22 17"/>
+          <polyline points="2 12 12 17 22 12"/>
+        </svg>
+        <h3 data-en="Auto-Config" data-my="Auto-Config">Auto-Config</h3>
+        <p data-en="Detects and updates .env, .env.local, and application.properties."
+           data-my="Mengesan dan mengemas kini .env, .env.local, dan application.properties.">
+          Detects and updates .env, .env.local, and application.properties.
+        </p>
+      </div>
+
+      <div class="card stats-card">
+        <div class="stat-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <line x1="8" y1="21" x2="16" y2="21"/>
+            <line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+          <div class="stat-val">8687</div>
+          <div class="stat-label">Web UI</div>
         </div>
-        <div class="card">
-          <h3 data-en="🛠️ Auto-Config SMTP" data-my="🛠️ Auto-Config SMTP">🛠️ Auto-Config SMTP</h3>
-          <p data-en="Automatically configures SMTP settings in .env, .env.local, and application.properties. Use --no-config to skip."
-             data-my="Konfigurasi SMTP secara automatik dalam .env, .env.local, dan application.properties. Guna --no-config untuk langkau.">
-            Automatically configures SMTP settings in .env, .env.local, and application.properties. Use --no-config to skip.
-          </p>
+        <div class="stat-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2"/>
+            <path d="m22 7-10 6L2 7"/>
+          </svg>
+          <div class="stat-val">2106</div>
+          <div class="stat-label">SMTP</div>
         </div>
-        <div class="card">
-          <h3 data-en="🔒 STARTTLS & AUTH" data-my="🔒 STARTTLS & AUTH">🔒 STARTTLS & AUTH</h3>
-          <p data-en="STARTTLS enabled by default with accept-any AUTH, plus POP3, webhooks, and REST API support."
-             data-my="STARTTLS diaktifkan secara lalai dengan terima mana-mana AUTH, serta sokongan POP3, webhook, dan REST API.">
-            STARTTLS enabled by default with accept-any AUTH, plus POP3, webhooks, and REST API support.
-          </p>
-        </div>
-        <div class="card">
-          <h3 data-en="🧰 Laragon Friendly" data-my="🧰 Mesra Laragon">🧰 Laragon Friendly</h3>
-          <p data-en="Includes relay management commands (--list-relays, --disable-relays, --enable-relays) with safe .munumail.bak backups."
-             data-my="Menyokong arahan urus mail relay (--list-relays, --disable-relays, --enable-relays) dengan sandaran .munumail.bak.">
-            Includes relay management commands (--list-relays, --disable-relays, --enable-relays) with safe .munumail.bak backups.
-          </p>
+        <div class="stat-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <div class="stat-val">MIT</div>
+          <div class="stat-label" data-en="License" data-my="Lesen">License</div>
         </div>
       </div>
     </section>
 
-    <section id="install">
+    <!-- Project Overview Card -->
+    <section class="card overview-card">
+      <div class="overview-left">
+        <h2 class="overview-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+            <polyline points="2 17 12 22 22 17"/>
+            <polyline points="2 12 12 17 22 12"/>
+          </svg>
+          <span data-en="Project Overview" data-my="Gambaran Projek">Project Overview</span>
+        </h2>
+        <p data-en="A lightweight, open-source local SMTP server built for fast development workflows across Laragon, XAMPP, Docker, and standalone setups."
+           data-my="Pelayan SMTP tempatan sumber terbuka yang ringan untuk aliran kerja pembangunan pantas pada Laragon, XAMPP, Docker, dan standalone.">
+          A lightweight, open-source local SMTP server built for fast development workflows across Laragon, XAMPP, Docker, and standalone setups.
+        </p>
+        <div>
+          <a id="docsHeroBtn" class="btn btn-outline" href="https://github.com/nuzlee/munumail/blob/main/docs/docs-eng.md" target="_blank" rel="noopener">
+            <span data-en="Read the Docs" data-my="Baca Dokumentasi">Read the Docs</span>
+            <span>→</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="overview-art" aria-hidden="true">
+        <svg width="110" height="90" viewBox="0 0 110 90" fill="none">
+          <rect x="10" y="18" width="76" height="56" rx="12" fill="rgba(167,243,208,0.9)" transform="rotate(-6 10 18)"/>
+          <path d="M14 26 L51 50 L85 20" stroke="#0d3b33" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="84" cy="24" r="18" fill="#86efac" stroke="#0d3b33" stroke-width="4"/>
+          <path d="M84 16 a5 5 0 0 0 -5 5 v4 l-2 3 h14 l-2 -3 v-4 a5 5 0 0 0 -5 -5 z" fill="#0d3b33"/>
+        </svg>
+      </div>
+
+      <div class="overview-stack">
+        <div class="mini-box">
+          <div class="mini-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 18 22 12 16 6"/>
+              <polyline points="8 6 2 12 8 18"/>
+            </svg>
+            <span data-en="Built with" data-my="Dibina dengan">Built with</span>
+          </div>
+          <div class="chip-row">
+            <span class="chip mint">Go</span>
+            <span class="chip">STARTTLS</span>
+            <span class="chip">Embedded UI</span>
+            <span class="chip">REST API</span>
+          </div>
+        </div>
+        <div class="mini-box">
+          <div class="mini-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+              <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+            </svg>
+            <span data-en="Runs on" data-my="Berjalan di">Runs on</span>
+          </div>
+          <div class="chip-row">
+            <span class="chip">Windows</span>
+            <span class="chip">Linux</span>
+            <span class="chip">macOS</span>
+            <span class="chip mint">Docker</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Preview GIF -->
+    <section class="block">
+      <h2 class="section-title" data-en="Web UI Preview" data-my="Pratonton Web UI">Web UI Preview</h2>
+      <p class="section-sub" data-en="Clean, fast inbox interface available at http://127.0.0.1:8687." data-my="Antara muka peti masuk yang kemas dan pantas di http://127.0.0.1:8687.">
+        Clean, fast inbox interface available at http://127.0.0.1:8687.
+      </p>
+      <div class="preview-frame">
+        <img src="preview.gif?v=4" alt="MunuMail Web UI Preview" loading="lazy" />
+      </div>
+    </section>
+
+    <!-- Install -->
+    <section class="block" id="install">
       <h2 class="section-title" data-en="Install MunuMail" data-my="Pasang MunuMail">Install MunuMail</h2>
-      <p class="section-sub"
-         data-en="Choose your platform and copy the command."
-         data-my="Pilih platform anda dan salin arahan di bawah.">
+      <p class="section-sub" data-en="Choose your platform and copy the command." data-my="Pilih platform anda dan salin arahan di bawah.">
         Choose your platform and copy the command.
       </p>
 
@@ -564,12 +1078,16 @@ sudo mv munumail /usr/local/bin/munumail</pre>
       </div>
     </section>
 
-    <section id="guide">
+    <!-- Essential Guide -->
+    <section class="block" id="guide">
       <h2 class="section-title" data-en="Essential Guide" data-my="Panduan Ringkas">Essential Guide</h2>
       <div class="code-box">
         <button class="copy-btn" type="button">Copy</button>
         <pre># Run in any project (auto-configures SMTP in .env / .env.local / application.properties)
 munumail
+
+# Skip auto-config
+munumail --no-config
 
 # Self-update (auto-restarts munumail; close it first if locked)
 munumail --update
@@ -582,34 +1100,19 @@ munumail --list-relays
 munumail --disable-relays
 munumail --enable-relays</pre>
       </div>
-
-      <div class="endpoints">
-        <div class="endpoint">
-          <span>Web UI</span>
-          <code>http://127.0.0.1:8687</code>
-        </div>
-        <div class="endpoint">
-          <span>SMTP</span>
-          <code>127.0.0.1:2106</code>
-        </div>
-        <div class="endpoint">
-          <span data-en="Skip Auto-Config" data-my="Langkau Auto-Config">Skip Auto-Config</span>
-          <code>munumail --no-config</code>
-        </div>
-      </div>
     </section>
   </main>
 
   <footer>
     <div class="container footer-inner">
       <div>
-        <strong>MunuMail</strong> · <span data-en="Developer:" data-my="Pembangun:">Developer:</span>
+        <strong>munumail</strong> · <span data-en="Developer:" data-my="Pembangun:">Developer:</span>
         <a href="https://nuzlee.dev" target="_blank" rel="noopener">nuzlee.dev</a>
       </div>
       <div>
-        <a href="docs-eng" target="_blank" rel="noopener">Docs (EN)</a>
+        <a href="https://github.com/nuzlee/munumail/blob/main/docs/docs-eng.md" target="_blank" rel="noopener">Docs (EN)</a>
         ·
-        <a href="docs-eng" target="_blank" rel="noopener">Docs (BM)</a>
+        <a href="https://github.com/nuzlee/munumail/blob/main/docs/docs-my.md" target="_blank" rel="noopener">Docs (BM)</a>
         ·
         <a href="https://github.com/nuzlee/munumail/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
       </div>
@@ -617,24 +1120,6 @@ munumail --enable-relays</pre>
   </footer>
 
   <script>
-    // Theme toggle
-    const themeBtn = document.getElementById('themeBtn');
-    function applyTheme(theme) {
-      if (theme === 'light') {
-        document.documentElement.setAttribute('data-theme', 'light');
-        themeBtn.textContent = '🌙';
-      } else {
-        document.documentElement.removeAttribute('data-theme');
-        themeBtn.textContent = '☀️';
-      }
-      localStorage.setItem('munumail-theme', theme);
-    }
-    applyTheme(localStorage.getItem('munumail-theme') || 'dark');
-    themeBtn.addEventListener('click', () => {
-      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-      applyTheme(next);
-    });
-
     // Language toggle
     const langBtns = document.querySelectorAll('[data-lang]');
     const docsNavLink = document.getElementById('docsNavLink');
@@ -647,14 +1132,20 @@ munumail --enable-relays</pre>
         el.textContent = el.dataset[lang];
       });
       const docsUrl = lang === 'my'
-        ? 'docs-eng'
-        : 'docs-eng';
+        ? 'https://github.com/nuzlee/munumail/blob/main/docs/docs-my.md'
+        : 'https://github.com/nuzlee/munumail/blob/main/docs/docs-eng.md';
       docsNavLink.href = docsUrl;
       docsHeroBtn.href = docsUrl;
     }
 
     langBtns.forEach(btn => {
       btn.addEventListener('click', () => setLang(btn.dataset.lang));
+    });
+
+    // Theme toggle
+    const themeBtn = document.getElementById('themeBtn');
+    themeBtn.addEventListener('click', () => {
+      document.body.classList.toggle('light');
     });
 
     // Install tabs
