@@ -747,11 +747,34 @@
           <span id="cardStarCount" style="color:var(--mint);font-weight:700;">0</span>
         </button>
       </div>
-      <p style="margin:4px 0 16px;color:var(--muted);font-size:0.88rem;"
+      <p style="margin:4px 0 14px;color:var(--muted);font-size:0.88rem;"
          data-en="Like MunuMail? Leave a star and send your feedback directly to our inbox."
          data-my="Suka MunuMail? Beri bintang dan hantar maklum balas terus ke emel kami.">
         Like MunuMail? Leave a star and send your feedback directly to our inbox.
       </p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;">
+        <div style="padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg-card-2);display:flex;align-items:center;gap:10px;">
+          <animate-icons name="star" size="18" style="color:var(--mint);"></animate-icons>
+          <div>
+            <div id="statStars" style="font-size:1.1rem;font-weight:700;line-height:1.1;">0</div>
+            <div style="font-size:0.74rem;color:var(--muted);" data-en="Stars" data-my="Bintang">Stars</div>
+          </div>
+        </div>
+        <div style="padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg-card-2);display:flex;align-items:center;gap:10px;">
+          <animate-icons name="mail" size="18" style="color:var(--mint);"></animate-icons>
+          <div>
+            <div id="statComments" style="font-size:1.1rem;font-weight:700;line-height:1.1;">0</div>
+            <div style="font-size:0.74rem;color:var(--muted);" data-en="Comments" data-my="Komen">Comments</div>
+          </div>
+        </div>
+        <div style="padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg-card-2);display:flex;align-items:center;gap:10px;">
+          <animate-icons name="shield-check" size="18" style="color:var(--mint);"></animate-icons>
+          <div>
+            <div id="statStatus" style="font-size:0.95rem;font-weight:700;line-height:1.15;">—</div>
+            <div style="font-size:0.74rem;color:var(--muted);" data-en="Your Status" data-my="Status Anda">Your Status</div>
+          </div>
+        </div>
+      </div>
       <form id="commentForm" style="display:grid;gap:10px;margin-bottom:16px;">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <input id="commentName" type="text" placeholder="Your name (optional)"
@@ -868,23 +891,25 @@
       const commentsKey = 'munumail_page_comments';
       let starred = localStorage.getItem(starKey) === '1';
 
-      function loadComments() {
-        try { return JSON.parse(localStorage.getItem(commentsKey) || '[]'); } catch (e) { return []; }
-      }
-
       const pairs = [
         [document.getElementById('starBtn'), document.getElementById('starLabel'), document.getElementById('starCount')],
         [document.getElementById('cardStarBtn'), document.getElementById('cardStarLabel'), document.getElementById('cardStarCount')]
       ];
       function renderStars() {
-        const total = loadComments().length + (starred ? 1 : 0);
         pairs.forEach(([btn, lbl, cnt]) => {
           if (!btn) return;
           btn.style.borderColor = starred ? 'var(--border-mint)' : '';
           btn.style.background = starred ? 'var(--mint-soft)' : '';
           if (lbl) lbl.textContent = starred ? 'Starred' : 'Star';
-          if (cnt) cnt.textContent = String(total);
+          if (cnt) cnt.textContent = starred ? '1' : '0';
         });
+        const sStars = document.getElementById('statStars');
+        const sStatus = document.getElementById('statStatus');
+        if (sStars) sStars.textContent = starred ? '1' : '0';
+        if (sStatus) {
+          sStatus.textContent = starred ? 'Starred' : 'Not starred';
+          sStatus.style.color = starred ? 'var(--mint)' : 'var(--muted)';
+        }
       }
       pairs.forEach(([btn]) => {
         if (!btn) return;
@@ -900,10 +925,14 @@
       const nameEl = document.getElementById('commentName');
       const textEl = document.getElementById('commentText');
       const listEl = document.getElementById('commentList');
+      function loadComments() {
+        try { return JSON.parse(localStorage.getItem(commentsKey) || '[]'); } catch (e) { return []; }
+      }
       function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
       function renderComments() {
         const items = loadComments();
-        renderStars();
+        const sComments = document.getElementById('statComments');
+        if (sComments) sComments.textContent = String(items.length);
         if (!items.length) {
           listEl.innerHTML = '<div style="color:var(--muted);font-size:0.84rem;">No comments yet. Be the first!</div>';
           return;
