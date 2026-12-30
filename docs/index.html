@@ -767,6 +767,33 @@
       </div>
     </section>
 
+    <!-- Visitors Card -->
+    <section class="glass-card" id="visitors">
+      <div class="split-card" style="align-items:center;">
+        <div>
+          <div class="split-head">
+            <animate-icons name="monitor" size="24"></animate-icons>
+            <h2 data-en="Visitors" data-my="Pengunjung">Visitors</h2>
+          </div>
+          <p style="margin:0 0 14px;color:var(--muted);font-size:0.9rem;"
+             data-en="Live visitor count and countries visiting MunuMail Pages."
+             data-my="Jumlah pengunjung langsung dan negara yang melawat halaman MunuMail.">
+            Live visitor count and countries visiting MunuMail Pages.
+          </p>
+          <div style="display:flex;align-items:baseline;gap:10px;">
+            <span id="totalVisitors" style="font-size:2.4rem;font-weight:800;color:var(--mint);line-height:1;">0</span>
+            <span style="font-size:0.92rem;color:var(--muted);" data-en="total visitors" data-my="jumlah pengunjung">total visitors</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:0.78rem;color:var(--muted);margin-bottom:10px;font-weight:600;" data-en="Countries" data-my="Negara Pengunjung">Countries</div>
+          <div id="visitorFlags" style="display:flex;flex-wrap:wrap;gap:8px;">
+            <span style="color:var(--muted);font-size:0.84rem;">Loading...</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- CTA Banner -->
     <section class="cta-banner">
       <div class="cta-left">
@@ -983,6 +1010,70 @@
       renderStatus();
       renderStats();
       loadRatings();
+    })();
+    (function initVisitors() {
+      const FB_VIS = 'https://munumail-6a2e3-default-rtdb.asia-southeast1.firebasedatabase.app/visitors.json';
+      const totalEl = document.getElementById('totalVisitors');
+      const flagsEl = document.getElementById('visitorFlags');
+      if (!totalEl || !flagsEl) return;
+
+      function renderVisitors(data) {
+        const counts = {};
+        let total = 0;
+        if (data && typeof data === 'object') {
+          Object.values(data).forEach(v => {
+            if (v && v.code) {
+              const code = String(v.code).toLowerCase();
+              counts[code] = counts[code] || { name: v.name || code.toUpperCase(), count: 0 };
+              counts[code].count++;
+              total++;
+            }
+          });
+        }
+        totalEl.textContent = total.toLocaleString();
+        const entries = Object.entries(counts).sort((a, b) => b[1].count - a[1].count);
+        if (!entries.length) {
+          flagsEl.innerHTML = '<span style="color:var(--muted);font-size:0.84rem;">No visitors yet.</span>';
+          return;
+        }
+        flagsEl.innerHTML = entries.map(([code, info]) => `
+          <span title="${info.name}" style="display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card-2);font-size:0.8rem;font-weight:600;">
+            <img src="https://flagcdn.com/24x18/${code}.png" width="20" height="15" alt="${info.name}" style="border-radius:2px;display:block;" />
+            <span>${code.toUpperCase()}</span>
+            <span style="color:var(--mint);">${info.count}</span>
+          </span>`).join('');
+      }
+
+      async function loadVisitors() {
+        try {
+          const r = await fetch(FB_VIS, { cache: 'no-store' });
+          if (r.ok) renderVisitors(await r.json());
+        } catch (e) {}
+      }
+
+      async function recordVisit() {
+        if (sessionStorage.getItem('munumail_visited') === '1') {
+          loadVisitors();
+          return;
+        }
+        try {
+          const gr = await fetch('https://get.geojs.io/v1/ip/country.json');
+          if (gr.ok) {
+            const g = await gr.json();
+            if (g && g.country) {
+              await fetch(FB_VIS, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code: g.country, name: g.name || g.country, ts: Date.now() })
+              });
+              sessionStorage.setItem('munumail_visited', '1');
+            }
+          }
+        } catch (e) {}
+        loadVisitors();
+      }
+
+      recordVisit();
     })();
   </script>
 </body>
