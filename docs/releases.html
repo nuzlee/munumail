@@ -151,10 +151,23 @@
           el.innerHTML = '<div class="release-card">No releases found.</div>';
           return;
         }
-        el.innerHTML = list.map((r, i) => {
+        const enriched = await Promise.all(list.map(async (r) => {
+          let note = (r.body || '').trim();
+          if (!note && r.tag_name) {
+            try {
+              const cr = await fetch(`https://api.github.com/repos/nuzlee/munumail/commits/${encodeURIComponent(r.tag_name)}`);
+              if (cr.ok) {
+                const cd = await cr.json();
+                note = (cd.commit && cd.commit.message) ? cd.commit.message : '';
+              }
+            } catch (e) {}
+          }
+          return { ...r, _note: note };
+        }));
+        el.innerHTML = enriched.map((r, i) => {
           const assets = r.assets || [];
           const totalCount = assets.length + (r.zipball_url ? 1 : 0) + (r.tarball_url ? 1 : 0);
-          const bodyHtml = r.body ? `<pre class="rel-body">${r.body.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>` : '';
+          const bodyHtml = r._note ? `<pre class="rel-body">${r._note.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>` : '';
           const author = r.author ? r.author.login : 'github-actions';
           return `
           <section class="release-card">
