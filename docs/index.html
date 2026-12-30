@@ -734,62 +734,25 @@
       </div>
     </section>
 
-    <!-- Star & Comments Card -->
-    <section class="glass-card" id="feedback">
-      <div class="split-head" style="justify-content:space-between;flex-wrap:wrap;gap:12px;">
-        <div style="display:flex;align-items:center;gap:10px;">
-          <animate-icons name="star" size="22"></animate-icons>
-          <h2 style="margin:0;font-size:1.35rem;" data-en="Star &amp; Comments" data-my="Bintang &amp; Komen">Star &amp; Comments</h2>
-        </div>
-        <button type="button" class="gh-pill" id="cardStarBtn">
-          <animate-icons name="star" size="15"></animate-icons>
-          <span id="cardStarLabel">Star</span>
-          <span id="cardStarCount" style="color:var(--mint);font-weight:700;">0</span>
-        </button>
+    <!-- Star Rating Card -->
+    <section class="glass-card" id="feedback" style="text-align:center;">
+      <div style="display:inline-flex;align-items:center;gap:10px;margin-bottom:6px;">
+        <animate-icons name="star" size="24" style="color:var(--mint);"></animate-icons>
+        <h2 style="margin:0;font-size:1.45rem;" data-en="Rate MunuMail" data-my="Nilai MunuMail">Rate MunuMail</h2>
       </div>
-      <p style="margin:4px 0 14px;color:var(--muted);font-size:0.88rem;"
-         data-en="Like MunuMail? Leave a star and send your feedback directly to our inbox."
-         data-my="Suka MunuMail? Beri bintang dan hantar maklum balas terus ke emel kami.">
-        Like MunuMail? Leave a star and send your feedback directly to our inbox.
+      <p style="margin:0 0 18px;color:var(--muted);font-size:0.9rem;"
+         data-en="Choose your rating from 1 to 5 stars."
+         data-my="Pilih penilaian anda daripada 1 hingga 5 bintang.">
+        Choose your rating from 1 to 5 stars.
       </p>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;">
-        <div style="padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg-card-2);display:flex;align-items:center;gap:10px;">
-          <animate-icons name="star" size="18" style="color:var(--mint);"></animate-icons>
-          <div>
-            <div id="statStars" style="font-size:1.1rem;font-weight:700;line-height:1.1;">0</div>
-            <div style="font-size:0.74rem;color:var(--muted);" data-en="Stars" data-my="Bintang">Stars</div>
-          </div>
-        </div>
-        <div style="padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg-card-2);display:flex;align-items:center;gap:10px;">
-          <animate-icons name="mail" size="18" style="color:var(--mint);"></animate-icons>
-          <div>
-            <div id="statComments" style="font-size:1.1rem;font-weight:700;line-height:1.1;">0</div>
-            <div style="font-size:0.74rem;color:var(--muted);" data-en="Comments" data-my="Komen">Comments</div>
-          </div>
-        </div>
-        <div style="padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg-card-2);display:flex;align-items:center;gap:10px;">
-          <animate-icons name="shield-check" size="18" style="color:var(--mint);"></animate-icons>
-          <div>
-            <div id="statStatus" style="font-size:0.95rem;font-weight:700;line-height:1.15;">—</div>
-            <div style="font-size:0.74rem;color:var(--muted);" data-en="Your Status" data-my="Status Anda">Your Status</div>
-          </div>
-        </div>
+      <div id="starPicker" style="display:inline-flex;gap:10px;margin-bottom:14px;" role="group" aria-label="Star rating">
+        <button type="button" class="rate-star" data-val="1" aria-label="1 star" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
+        <button type="button" class="rate-star" data-val="2" aria-label="2 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
+        <button type="button" class="rate-star" data-val="3" aria-label="3 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
+        <button type="button" class="rate-star" data-val="4" aria-label="4 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
+        <button type="button" class="rate-star" data-val="5" aria-label="5 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
       </div>
-      <form id="commentForm" style="display:grid;gap:10px;margin-bottom:16px;">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <input id="commentName" type="text" placeholder="Your name (optional)"
-                 style="padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card-2);color:var(--text);font-family:var(--sans);font-size:0.88rem;" />
-          <input id="commentEmail" type="email" placeholder="Your email (optional, for reply)"
-                 style="padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card-2);color:var(--text);font-family:var(--sans);font-size:0.88rem;" />
-        </div>
-        <textarea id="commentText" rows="3" required placeholder="Write a comment..."
-                  style="padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card-2);color:var(--text);font-family:var(--sans);font-size:0.88rem;resize:vertical;"></textarea>
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-          <button type="submit" id="commentSubmit" class="btn btn-mint" data-en="Post Comment" data-my="Hantar Komen">Post Comment</button>
-          <span id="commentStatus" style="font-size:0.84rem;color:var(--muted);"></span>
-        </div>
-      </form>
-      <div id="commentList" style="display:grid;gap:10px;"></div>
+      <div id="rateStatus" style="font-size:0.88rem;color:var(--muted);min-height:22px;"></div>
     </section>
 
     <!-- CTA Banner -->
@@ -886,112 +849,73 @@
         }
       });
     });
-    (function initStarAndComments() {
+    (function initStarRating() {
       const starKey = 'munumail_page_starred';
-      const commentsKey = 'munumail_page_comments';
+      const rateKey = 'munumail_page_rating';
       let starred = localStorage.getItem(starKey) === '1';
+      let rating = parseInt(localStorage.getItem(rateKey) || '0', 10);
 
-      const pairs = [
-        [document.getElementById('starBtn'), document.getElementById('starLabel'), document.getElementById('starCount')],
-        [document.getElementById('cardStarBtn'), document.getElementById('cardStarLabel'), document.getElementById('cardStarCount')]
-      ];
-      function renderStars() {
-        pairs.forEach(([btn, lbl, cnt]) => {
-          if (!btn) return;
-          btn.style.borderColor = starred ? 'var(--border-mint)' : '';
-          btn.style.background = starred ? 'var(--mint-soft)' : '';
-          if (lbl) lbl.textContent = starred ? 'Starred' : 'Star';
-          if (cnt) cnt.textContent = starred ? '1' : '0';
+      const hBtn = document.getElementById('starBtn');
+      const hLbl = document.getElementById('starLabel');
+      const hCnt = document.getElementById('starCount');
+      const stars = document.querySelectorAll('.rate-star');
+      const statusEl = document.getElementById('rateStatus');
+
+      function renderHeader() {
+        if (!hBtn) return;
+        const locked = starred || rating > 0;
+        hBtn.style.borderColor = locked ? 'var(--border-mint)' : '';
+        hBtn.style.background = locked ? 'var(--mint-soft)' : '';
+        if (hLbl) hLbl.textContent = locked ? 'Starred' : 'Star';
+        if (hCnt) hCnt.textContent = locked ? '1' : '0';
+        if (locked) hBtn.style.cursor = 'default';
+      }
+      function paintStars(n) {
+        stars.forEach(s => {
+          const active = parseInt(s.dataset.val, 10) <= n;
+          s.style.color = active ? 'var(--mint)' : 'rgba(148,163,184,0.4)';
+          s.style.cursor = rating > 0 ? 'default' : 'pointer';
         });
-        const sStars = document.getElementById('statStars');
-        const sStatus = document.getElementById('statStatus');
-        if (sStars) sStars.textContent = starred ? '1' : '0';
-        if (sStatus) {
-          sStatus.textContent = starred ? 'Starred' : 'Not starred';
-          sStatus.style.color = starred ? 'var(--mint)' : 'var(--muted)';
+      }
+      function renderStatus() {
+        if (!statusEl) return;
+        if (rating > 0) {
+          statusEl.style.color = 'var(--mint)';
+          statusEl.textContent = `Starred! You rated ${rating}/5 stars.`;
+        } else {
+          statusEl.style.color = 'var(--muted)';
+          statusEl.textContent = '';
         }
       }
-      pairs.forEach(([btn]) => {
-        if (!btn) return;
-        btn.addEventListener('click', () => {
-          starred = !starred;
-          localStorage.setItem(starKey, starred ? '1' : '0');
-          renderStars();
+
+      if (hBtn) {
+        hBtn.addEventListener('click', () => {
+          if (starred || rating > 0) return; // one-way lock
+          starred = true;
+          localStorage.setItem(starKey, '1');
+          renderHeader();
+        });
+      }
+
+      stars.forEach(s => {
+        const val = parseInt(s.dataset.val, 10);
+        s.addEventListener('mouseenter', () => { if (rating === 0) paintStars(val); });
+        s.addEventListener('mouseleave', () => { if (rating === 0) paintStars(0); });
+        s.addEventListener('click', () => {
+          if (rating > 0) return; // one-way lock
+          rating = val;
+          starred = true;
+          localStorage.setItem(rateKey, String(val));
+          localStorage.setItem(starKey, '1');
+          paintStars(rating);
+          renderHeader();
+          renderStatus();
         });
       });
-      renderStars();
 
-      const form = document.getElementById('commentForm');
-      const nameEl = document.getElementById('commentName');
-      const textEl = document.getElementById('commentText');
-      const listEl = document.getElementById('commentList');
-      function loadComments() {
-        try { return JSON.parse(localStorage.getItem(commentsKey) || '[]'); } catch (e) { return []; }
-      }
-      function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-      function renderComments() {
-        const items = loadComments();
-        const sComments = document.getElementById('statComments');
-        if (sComments) sComments.textContent = String(items.length);
-        if (!items.length) {
-          listEl.innerHTML = '<div style="color:var(--muted);font-size:0.84rem;">No comments yet. Be the first!</div>';
-          return;
-        }
-        listEl.innerHTML = items.map(c => `
-          <div style="padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg-card-2);">
-            <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--muted);margin-bottom:4px;">
-              <strong style="color:var(--mint);">${esc(c.name || 'Anonymous')}</strong>
-              <span>${c.date}</span>
-            </div>
-            <div style="font-size:0.88rem;white-space:pre-wrap;">${esc(c.text)}</div>
-          </div>`).join('');
-      }
-      if (form) {
-        const emailEl = document.getElementById('commentEmail');
-        const submitBtn = document.getElementById('commentSubmit');
-        const statusEl = document.getElementById('commentStatus');
-        form.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const text = textEl.value.trim();
-          if (!text) return;
-          const name = nameEl.value.trim() || 'Anonymous';
-          const email = emailEl ? emailEl.value.trim() : '';
-          submitBtn.disabled = true;
-          statusEl.style.color = 'var(--muted)';
-          statusEl.textContent = 'Sending...';
-          try {
-            const res = await fetch('https://api.web3forms.com/submit', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-              body: JSON.stringify({
-                access_key: '86458167-b1e6-499a-9e1d-d8ca4d726702',
-                subject: 'New MunuMail comment from ' + name,
-                from_name: 'MunuMail GitHub Pages',
-                name,
-                email: email || undefined,
-                message: text
-              })
-            });
-            const data = await res.json();
-            if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
-            const items = loadComments();
-            items.unshift({ name, text, date: new Date().toLocaleString() });
-            localStorage.setItem(commentsKey, JSON.stringify(items));
-            nameEl.value = '';
-            if (emailEl) emailEl.value = '';
-            textEl.value = '';
-            renderComments();
-            statusEl.style.color = 'var(--mint)';
-            statusEl.textContent = 'Comment sent! Thank you.';
-          } catch (err) {
-            statusEl.style.color = '#f87171';
-            statusEl.textContent = 'Failed to send. Please try again.';
-          } finally {
-            submitBtn.disabled = false;
-          }
-        });
-        renderComments();
-      }
+      renderHeader();
+      paintStars(rating);
+      renderStatus();
     })();
   </script>
 </body>
