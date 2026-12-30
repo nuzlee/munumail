@@ -748,17 +748,22 @@
         </button>
       </div>
       <p style="margin:4px 0 16px;color:var(--muted);font-size:0.88rem;"
-         data-en="Like MunuMail? Leave a star and share your feedback (saved locally in your browser)."
-         data-my="Suka MunuMail? Beri bintang dan kongsikan maklum balas anda (disimpan dalam pelayar anda).">
-        Like MunuMail? Leave a star and share your feedback (saved locally in your browser).
+         data-en="Like MunuMail? Leave a star and send your feedback directly to our inbox."
+         data-my="Suka MunuMail? Beri bintang dan hantar maklum balas terus ke emel kami.">
+        Like MunuMail? Leave a star and send your feedback directly to our inbox.
       </p>
       <form id="commentForm" style="display:grid;gap:10px;margin-bottom:16px;">
-        <input id="commentName" type="text" placeholder="Your name (optional)"
-               style="padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card-2);color:var(--text);font-family:var(--sans);font-size:0.88rem;" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <input id="commentName" type="text" placeholder="Your name (optional)"
+                 style="padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card-2);color:var(--text);font-family:var(--sans);font-size:0.88rem;" />
+          <input id="commentEmail" type="email" placeholder="Your email (optional, for reply)"
+                 style="padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card-2);color:var(--text);font-family:var(--sans);font-size:0.88rem;" />
+        </div>
         <textarea id="commentText" rows="3" required placeholder="Write a comment..."
                   style="padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card-2);color:var(--text);font-family:var(--sans);font-size:0.88rem;resize:vertical;"></textarea>
-        <div>
-          <button type="submit" class="btn btn-mint" data-en="Post Comment" data-my="Hantar Komen">Post Comment</button>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <button type="submit" id="commentSubmit" class="btn btn-mint" data-en="Post Comment" data-my="Hantar Komen">Post Comment</button>
+          <span id="commentStatus" style="font-size:0.84rem;color:var(--muted);"></span>
         </div>
       </form>
       <div id="commentList" style="display:grid;gap:10px;"></div>
@@ -910,16 +915,48 @@
           </div>`).join('');
       }
       if (form) {
-        form.addEventListener('submit', (e) => {
+        const emailEl = document.getElementById('commentEmail');
+        const submitBtn = document.getElementById('commentSubmit');
+        const statusEl = document.getElementById('commentStatus');
+        form.addEventListener('submit', async (e) => {
           e.preventDefault();
           const text = textEl.value.trim();
           if (!text) return;
-          const items = loadComments();
-          items.unshift({ name: nameEl.value.trim(), text, date: new Date().toLocaleString() });
-          localStorage.setItem(commentsKey, JSON.stringify(items));
-          nameEl.value = '';
-          textEl.value = '';
-          renderComments();
+          const name = nameEl.value.trim() || 'Anonymous';
+          const email = emailEl ? emailEl.value.trim() : '';
+          submitBtn.disabled = true;
+          statusEl.style.color = 'var(--muted)';
+          statusEl.textContent = 'Sending...';
+          try {
+            const res = await fetch('https://api.web3forms.com/submit', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({
+                access_key: '86458167-b1e6-499a-9e1d-d8ca4d726702',
+                subject: 'New MunuMail comment from ' + name,
+                from_name: 'MunuMail GitHub Pages',
+                name,
+                email: email || undefined,
+                message: text
+              })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.message || 'Failed');
+            const items = loadComments();
+            items.unshift({ name, text, date: new Date().toLocaleString() });
+            localStorage.setItem(commentsKey, JSON.stringify(items));
+            nameEl.value = '';
+            if (emailEl) emailEl.value = '';
+            textEl.value = '';
+            renderComments();
+            statusEl.style.color = 'var(--mint)';
+            statusEl.textContent = 'Comment sent! Thank you.';
+          } catch (err) {
+            statusEl.style.color = '#f87171';
+            statusEl.textContent = 'Failed to send. Please try again.';
+          } finally {
+            submitBtn.disabled = false;
+          }
         });
         renderComments();
       }
