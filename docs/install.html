@@ -97,7 +97,7 @@
       <div class="nav-right">
         <div class="lang-toggle"><button type="button" class="active" data-lang="en">EN</button><button type="button" data-lang="my">BM</button></div>
         <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle theme"><animate-icons name="moon" size="16"></animate-icons></button>
-        <a class="gh-pill" href="https://github.com/nuzlee/munumail" target="_blank" rel="noopener" title="Star nuzlee/munumail on GitHub"><animate-icons name="star" size="15"></animate-icons><span>Star</span><span id="starCount" style="color:var(--mint);font-weight:700;">—</span></a>
+        <button type="button" class="gh-pill" id="starBtn" title="Star munumail"><animate-icons name="star" size="15"></animate-icons><span id="starLabel">Star</span><span id="starCount" style="color:var(--mint);font-weight:700;">—</span></button>
         <a class="gh-pill" href="https://github.com/nuzlee/munumail" target="_blank" rel="noopener"><animate-icons name="github" size="16"></animate-icons><span>View on GitHub</span></a>
       </div>
     </div>
@@ -235,15 +235,35 @@ munumail --enable-relays</pre>
       const orig = btn.textContent; btn.textContent = 'Copied!'; btn.classList.add('copied');
       setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
     }));
-    fetch('https://api.github.com/repos/nuzlee/munumail')
-      .then(r => r.ok ? r.json() : null)
-      .then(d => {
-        if (d && typeof d.stargazers_count === 'number') {
-          const el = document.getElementById('starCount');
-          if (el) el.textContent = d.stargazers_count.toLocaleString();
-        }
-      })
-      .catch(() => {});
+    (function initStar() {
+      const btn = document.getElementById('starBtn');
+      const lbl = document.getElementById('starLabel');
+      const cnt = document.getElementById('starCount');
+      let initial = null;
+      async function refreshStars() {
+        try {
+          const r = await fetch('https://api.github.com/repos/nuzlee/munumail', { cache: 'no-store' });
+          if (!r.ok) return;
+          const d = await r.json();
+          if (typeof d.stargazers_count === 'number') {
+            cnt.textContent = d.stargazers_count.toLocaleString();
+            if (initial === null) { initial = d.stargazers_count; }
+            else if (d.stargazers_count > initial) {
+              btn.style.borderColor = 'var(--border-mint)';
+              btn.style.background = 'var(--mint-soft)';
+              lbl.textContent = 'Starred';
+            }
+          }
+        } catch (e) {}
+      }
+      refreshStars();
+      btn.addEventListener('click', () => {
+        const w = 960, h = 680;
+        window.open('https://github.com/nuzlee/munumail', 'gh_star', `width=${w},height=${h},left=${(screen.width-w)/2},top=${(screen.height-h)/2},noopener`);
+      });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshStars(); });
+      window.addEventListener('focus', refreshStars);
+    })();
   </script>
 </body>
 </html>
