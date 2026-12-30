@@ -4,36 +4,38 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>munumail — Ultra-lightweight local SMTP server for developers</title>
+  <link rel="icon" type="image/png" href="favicon.png" sizes="128x128" />
   <meta name="description" content="Capture, preview, test, and manage emails during development — single binary, no real mail server or runtime dependencies needed." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@animateicons/vanilla/dist/cdn/lucide.js"></script>
   <style>
     :root {
-      --bg: #080d14;
-      --bg-elev: rgba(16, 24, 36, 0.72);
-      --bg-card: rgba(17, 25, 38, 0.68);
-      --bg-card-solid: #101824;
+      --bg: #070d12;
+      --bg-card: rgba(13, 24, 29, 0.72);
+      --bg-card-2: rgba(10, 18, 24, 0.82);
       --border: rgba(148, 163, 184, 0.14);
-      --border-strong: rgba(110, 231, 183, 0.35);
+      --border-mint: rgba(110, 231, 183, 0.34);
       --text: #f1f5f9;
       --muted: #94a3b8;
-      --mint: #86efac;
-      --mint-strong: #6ee7b7;
-      --mint-deep: #10b981;
+      --mint: #6ee7b7;
+      --mint-bright: #86efac;
       --mint-soft: rgba(52, 211, 153, 0.14);
+      --sans: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
 
     body.light {
-      --bg: #f4f7f6;
-      --bg-elev: rgba(255, 255, 255, 0.85);
-      --bg-card: rgba(255, 255, 255, 0.86);
-      --bg-card-solid: #ffffff;
+      --bg: #f3f7f5;
+      --bg-card: rgba(255, 255, 255, 0.88);
+      --bg-card-2: rgba(241, 245, 249, 0.9);
       --border: rgba(15, 23, 42, 0.12);
-      --border-strong: rgba(16, 185, 129, 0.45);
+      --border-mint: rgba(16, 185, 129, 0.42);
       --text: #0f172a;
       --muted: #475569;
-      --mint: #10b981;
-      --mint-strong: #059669;
+      --mint: #059669;
+      --mint-bright: #10b981;
       --mint-soft: rgba(16, 185, 129, 0.12);
     }
 
@@ -42,30 +44,29 @@
     body {
       margin: 0;
       font-family: var(--sans);
-      background:
-        radial-gradient(680px 420px at 84% 16%, rgba(52, 211, 153, 0.22), transparent 62%),
-        radial-gradient(520px 340px at 14% 24%, rgba(16, 185, 129, 0.11), transparent 64%),
-        radial-gradient(460px 320px at 6% 88%, rgba(139, 92, 246, 0.16), transparent 65%),
-        radial-gradient(540px 340px at 96% 86%, rgba(16, 185, 129, 0.12), transparent 66%),
-        var(--bg);
       color: var(--text);
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
       min-height: 100vh;
       overflow-x: hidden;
+      background:
+        radial-gradient(640px 380px at 82% 14%, rgba(52, 211, 153, 0.2), transparent 62%),
+        radial-gradient(560px 360px at 14% 28%, rgba(16, 185, 129, 0.14), transparent 66%),
+        radial-gradient(520px 320px at 90% 82%, rgba(16, 185, 129, 0.14), transparent 66%),
+        var(--bg);
     }
 
     body.light {
       background:
-        radial-gradient(680px 420px at 84% 16%, rgba(52, 211, 153, 0.18), transparent 62%),
-        radial-gradient(520px 340px at 14% 24%, rgba(16, 185, 129, 0.08), transparent 64%),
+        radial-gradient(640px 380px at 82% 14%, rgba(52, 211, 153, 0.16), transparent 62%),
         var(--bg);
     }
 
     a { color: inherit; text-decoration: none; }
+    animate-icons { display: inline-flex; align-items: center; justify-content: center; }
 
     .container {
-      width: min(1140px, 92%);
+      width: min(1120px, 92%);
       margin: 0 auto;
     }
 
@@ -75,12 +76,10 @@
       top: 0;
       z-index: 30;
       backdrop-filter: blur(14px);
-      background: rgba(8, 13, 20, 0.58);
+      background: rgba(7, 13, 18, 0.65);
       border-bottom: 1px solid var(--border);
     }
-    body.light header {
-      background: rgba(244, 247, 246, 0.78);
-    }
+    body.light header { background: rgba(243, 247, 245, 0.8); }
     .nav {
       display: flex;
       align-items: center;
@@ -96,10 +95,19 @@
       font-size: 1.08rem;
       letter-spacing: -0.02em;
     }
-    .brand svg {
-      width: 24px;
-      height: 24px;
-      color: var(--text);
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
     }
     .nav-center {
       display: flex;
@@ -109,47 +117,28 @@
     .nav-center a {
       padding: 7px 14px;
       border-radius: 10px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      font-weight: 500;
       color: var(--muted);
       transition: all 0.15s ease;
     }
-    .nav-center a:hover {
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.05);
-    }
+    .nav-center a:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
     .nav-center a.active {
       color: var(--mint);
       background: var(--mint-soft);
-      border: 1px solid rgba(110, 231, 183, 0.28);
+      border: 1px solid var(--border-mint);
     }
     .nav-right {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
     }
-    .icon-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      height: 36px;
-      padding: 0 11px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg-elev);
-      color: var(--text);
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .icon-btn:hover { border-color: var(--border-strong); }
-
     .lang-toggle {
       display: inline-flex;
       border: 1px solid var(--border);
       border-radius: 10px;
       overflow: hidden;
-      background: var(--bg-elev);
+      background: var(--bg-card);
       height: 36px;
     }
     .lang-toggle button {
@@ -157,15 +146,25 @@
       background: transparent;
       color: var(--muted);
       padding: 0 10px;
-      font-size: 0.78rem;
-      font-weight: 700;
+      font-family: var(--sans);
+      font-size: 0.76rem;
+      font-weight: 600;
       cursor: pointer;
     }
-    .lang-toggle button.active {
-      background: var(--mint-soft);
-      color: var(--mint);
+    .lang-toggle button.active { background: var(--mint-soft); color: var(--mint); }
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      cursor: pointer;
     }
-
+    .icon-btn:hover { border-color: var(--border-mint); }
     .gh-pill {
       display: inline-flex;
       align-items: center;
@@ -174,85 +173,84 @@
       padding: 0 14px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--bg-elev);
-      font-size: 0.86rem;
+      background: var(--bg-card);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.84rem;
       font-weight: 600;
-      transition: border-color 0.15s ease;
+      cursor: pointer;
     }
-    .gh-pill:hover { border-color: var(--border-strong); }
+    .gh-pill:hover { border-color: var(--border-mint); }
 
     /* Hero */
     .hero {
-      padding: 58px 0 38px;
+      padding: 58px 0 42px;
       display: grid;
-      grid-template-columns: 1.02fr 1.08fr;
+      grid-template-columns: 0.96fr 1.04fr;
       align-items: center;
       gap: 44px;
     }
     .pill-badge {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       padding: 5px 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: rgba(16, 24, 36, 0.72);
-      color: var(--text);
-      font-size: 0.8rem;
+      background: var(--bg-card);
+      font-size: 0.78rem;
       font-weight: 500;
-      margin-bottom: 16px;
-    }
-    body.light .pill-badge {
-      background: rgba(255, 255, 255, 0.85);
+      color: var(--text);
+      margin-bottom: 14px;
     }
     .hero h1 {
       margin: 0 0 14px;
-      font-size: clamp(2.8rem, 5.4vw, 4.1rem);
-      line-height: 1.04;
-      letter-spacing: -0.035em;
+      font-size: clamp(2.8rem, 5.2vw, 4rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
       font-weight: 800;
+      background: linear-gradient(95deg, var(--text) 35%, var(--mint-bright));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
     .hero-desc {
-      margin: 0 0 26px;
-      max-width: 470px;
-      font-size: 1.08rem;
+      margin: 0 0 24px;
+      max-width: 460px;
       color: var(--muted);
-      line-height: 1.6;
+      font-size: 1.02rem;
     }
     .cta-row {
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
     .btn {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 11px 20px;
-      border-radius: 12px;
-      font-size: 0.94rem;
-      font-weight: 700;
+      border-radius: 11px;
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      font-weight: 600;
       border: 1px solid transparent;
       cursor: pointer;
-      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      transition: transform 0.12s ease, border-color 0.15s ease;
     }
     .btn:hover { transform: translateY(-1px); }
     .btn-mint {
       background: linear-gradient(135deg, #86efac, #6ee7b7);
       color: #052e16;
-      box-shadow: 0 8px 28px rgba(52, 211, 153, 0.25);
-    }
-    .btn-mint:hover {
-      background: linear-gradient(135deg, #a7f3d0, #6ee7b7);
+      box-shadow: 0 10px 26px rgba(52, 211, 153, 0.24);
     }
     .btn-outline {
-      background: rgba(16, 24, 36, 0.72);
+      background: var(--bg-card);
       border-color: var(--border);
       color: var(--text);
     }
-    body.light .btn-outline { background: #fff; }
-    .btn-outline:hover { border-color: var(--border-strong); }
+    .btn-outline:hover { border-color: var(--border-mint); }
 
     .meta-pills {
       display: flex;
@@ -266,337 +264,163 @@
       padding: 5px 11px;
       border-radius: 9px;
       border: 1px solid var(--border);
-      background: rgba(16, 24, 36, 0.62);
+      background: var(--bg-card);
       color: var(--muted);
-      font-size: 0.8rem;
-      font-weight: 600;
+      font-size: 0.78rem;
+      font-weight: 500;
     }
-    body.light .meta-pill { background: rgba(255, 255, 255, 0.8); }
-    .meta-pill strong { color: var(--text); }
+    .meta-pill animate-icons { color: var(--mint); }
 
-    /* Browser Mockup */
-    .mockup-stage {
-      position: relative;
-      perspective: 1200px;
-    }
+    /* Browser mockup */
+    .mockup-stage { position: relative; perspective: 1200px; }
     .sparks {
       position: absolute;
-      top: -14px;
-      right: -12px;
+      top: -26px;
+      right: -24px;
       width: 34px;
       height: 34px;
       color: var(--mint);
       pointer-events: none;
+      z-index: 2;
     }
     .browser-card {
-      position: relative;
-      border-radius: 18px;
-      border: 1px solid rgba(134, 239, 172, 0.42);
-      background: linear-gradient(160deg, rgba(16, 29, 34, 0.94), rgba(11, 17, 26, 0.95));
-      box-shadow:
-        0 28px 80px rgba(0, 0, 0, 0.55),
-        0 0 0 1px rgba(134, 239, 172, 0.14),
-        0 0 48px rgba(52, 211, 153, 0.16);
-      transform: rotateY(-7deg) rotateX(2deg) rotate(-1deg);
+      border-radius: 16px;
+      border: 1px solid var(--border-mint);
+      background: #0d161d;
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.5), 0 0 42px rgba(52, 211, 153, 0.16);
+      transform: rotateY(-6deg) rotateX(2deg);
       overflow: hidden;
       transition: transform 0.25s ease;
     }
-    .browser-card:hover {
-      transform: rotateY(-2deg) rotateX(1deg) rotate(0deg);
-    }
+    .browser-card:hover { transform: rotateY(0deg) rotateX(0deg); }
     .browser-bar {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 12px 16px;
+      padding: 11px 14px;
+      background: rgba(10, 16, 22, 0.9);
       border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-      background: rgba(10, 16, 24, 0.72);
     }
-    .dots {
-      display: flex;
-      gap: 6px;
-    }
-    .dots span {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-    }
+    .dots { display: flex; gap: 6px; }
+    .dots span { width: 9px; height: 9px; border-radius: 50%; }
     .dot-r { background: #ef4444; }
     .dot-y { background: #f59e0b; }
     .dot-g { background: #22c55e; }
     .url-bar {
       flex: 1;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 8px;
+      padding: 4px 10px;
+      border-radius: 7px;
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(148, 163, 184, 0.12);
       color: #cbd5e1;
-      font-size: 0.76rem;
-      font-family: var(--mono);
-    }
-    .browser-body {
-      padding: 20px;
-      display: grid;
-      grid-template-columns: 0.92fr 1.28fr;
-      gap: 16px;
-      align-items: stretch;
-    }
-    .mock-left {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      padding: 16px 10px;
-    }
-    .mock-brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 0.92rem;
-      color: #f1f5f9;
-      margin-bottom: 18px;
-      align-self: flex-start;
-    }
-    .mock-brand-icon {
-      width: 24px;
-      height: 24px;
-      border-radius: 7px;
-      display: grid;
-      place-items: center;
-      background: rgba(110, 231, 183, 0.18);
-      color: #6ee7b7;
-    }
-    .mock-env {
-      color: #a7f3d0;
-      margin-bottom: 8px;
-    }
-    .mock-label {
-      font-size: 0.76rem;
-      color: #94a3b8;
-      margin-bottom: 10px;
-    }
-    .mock-addr {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 9px 11px;
-      border-radius: 10px;
-      background: rgba(15, 23, 34, 0.9);
-      border: 1px solid rgba(110, 231, 183, 0.25);
-      color: #e2e8f0;
       font-family: var(--mono);
       font-size: 0.74rem;
     }
-    .mock-inbox {
-      background: rgba(15, 23, 34, 0.74);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      border-radius: 14px;
-      padding: 14px;
-    }
-    .mock-inbox-head {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #e2e8f0;
-      margin-bottom: 10px;
-    }
-    .mail-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 9px 10px;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(148, 163, 184, 0.09);
-      margin-bottom: 8px;
-      font-size: 0.75rem;
-    }
-    .mail-row:last-child { margin-bottom: 0; }
-    .mail-title {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      color: #f1f5f9;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .mail-time {
-      color: #64748b;
-      font-size: 0.68rem;
-      white-space: nowrap;
-    }
+    .browser-shot { background: #fff; line-height: 0; }
+    .browser-shot img { display: block; width: 100%; height: auto; }
 
-    /* Bento Feature + Stats Row */
-    .bento-top {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr) 1.35fr;
-      gap: 16px;
-      margin: 14px 0 16px;
-    }
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px;
-      backdrop-filter: blur(12px);
-    }
-    .feature-card {
-      background: linear-gradient(155deg, rgba(16, 40, 38, 0.62), rgba(16, 24, 36, 0.72));
-    }
-    body.light .feature-card {
-      background: linear-gradient(155deg, rgba(236, 253, 245, 0.9), rgba(255, 255, 255, 0.95));
-    }
-    .feature-icon {
-      width: 34px;
-      height: 34px;
-      color: var(--mint);
-      margin-bottom: 12px;
-    }
-    .feature-card h3 {
-      margin: 0 0 6px;
-      font-size: 1.08rem;
-      font-weight: 700;
-    }
-    .feature-card p {
-      margin: 0;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-    .stats-card {
+    /* Inline feature strip */
+    .feature-strip {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      align-items: center;
-      text-align: center;
-      gap: 10px;
-    }
-    .stat-item svg {
-      width: 22px;
-      height: 22px;
-      color: var(--mint);
-      margin-bottom: 6px;
-    }
-    .stat-val {
-      font-size: 1.55rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      line-height: 1.1;
-    }
-    .stat-label {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 3px;
-    }
-
-    /* Project Overview Bento */
-    .overview-card {
-      display: grid;
-      grid-template-columns: 1.05fr 0.95fr 1fr;
       gap: 20px;
-      align-items: stretch;
-      padding: 20px;
-      margin-bottom: 52px;
+      padding: 28px 0 36px;
     }
-    .overview-left {
+    .f-item {
       display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 12px 10px;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 4px 16px;
+      border-right: 1px solid var(--border);
     }
-    .overview-title {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 1.55rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin: 0 0 10px;
-    }
-    .overview-title svg { color: var(--mint); width: 28px; height: 28px; }
-    .overview-left p {
-      margin: 0 0 18px;
-      color: var(--muted);
-      font-size: 0.94rem;
-    }
-    .overview-art {
-      border-radius: 16px;
-      background:
-        radial-gradient(circle at 30% 20%, rgba(134, 239, 172, 0.35), transparent 55%),
-        linear-gradient(135deg, #0d3b33, #175c49 52%, #0b2926);
-      border: 1px solid rgba(110, 231, 183, 0.25);
+    .f-item:last-child { border-right: 0; }
+    .f-icon {
+      flex-shrink: 0;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
       display: grid;
       place-items: center;
-      min-height: 170px;
-      position: relative;
-      overflow: hidden;
-    }
-    .overview-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      justify-content: center;
-    }
-    .mini-box {
-      background: rgba(11, 17, 26, 0.56);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 15px 16px;
-    }
-    body.light .mini-box { background: rgba(241, 245, 249, 0.7); }
-    .mini-head {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-    .mini-head svg { color: var(--mint); width: 18px; height: 18px; }
-    .chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-    }
-    .chip {
-      font-size: 0.76rem;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--text);
-    }
-    .chip.mint {
-      border-color: rgba(110, 231, 183, 0.35);
       background: var(--mint-soft);
+      border: 1px solid var(--border-mint);
       color: var(--mint);
     }
+    .f-item h3 { margin: 0 0 4px; font-size: 0.98rem; font-weight: 700; }
+    .f-item p { margin: 0; font-size: 0.84rem; color: var(--muted); }
 
-    /* Sections below fold */
-    section.block {
-      padding: 36px 0 18px;
+    /* Shared glass card */
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 22px;
     }
-    .section-title {
-      font-size: 1.65rem;
-      margin: 0 0 6px;
+
+    /* Project overview */
+    .overview {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: center;
+      gap: 32px;
+    }
+    .overview-media {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border-mint);
+      background: #fff;
+      line-height: 0;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+    }
+    .overview-media img { display: block; width: 100%; height: auto; }
+    .overview-copy h2 {
+      margin: 12px 0 10px;
+      font-size: clamp(1.6rem, 2.8vw, 2.1rem);
+      line-height: 1.2;
       letter-spacing: -0.02em;
     }
-    .section-sub {
-      color: var(--muted);
+    .overview-copy p {
       margin: 0 0 20px;
-      font-size: 0.96rem;
+      color: var(--muted);
+      font-size: 0.93rem;
     }
+
+    /* Stats bar */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 22px 16px;
+    }
+    .stat {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      border-right: 1px solid var(--border);
+    }
+    .stat:last-child { border-right: 0; }
+    .stat animate-icons { color: var(--mint); }
+    .stat-val { font-size: 1.38rem; font-weight: 700; line-height: 1.1; }
+    .stat-lbl { font-size: 0.78rem; color: var(--muted); }
+
+    /* Split cards: Install & Guide */
+    .split-card {
+      display: grid;
+      grid-template-columns: 0.72fr 1.28fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .split-card > * { min-width: 0; }
+    .split-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .split-head animate-icons { color: var(--mint); }
+    .split-head h2 { margin: 0; font-size: 1.55rem; letter-spacing: -0.02em; }
+    .split-left p { margin: 0 0 18px; color: var(--muted); font-size: 0.92rem; }
 
     .tabs {
       display: flex;
@@ -605,96 +429,112 @@
       margin-bottom: 14px;
     }
     .tab-btn {
-      padding: 8px 14px;
+      padding: 8px 13px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--bg-elev);
+      background: var(--bg-card-2);
       color: var(--muted);
-      font-size: 0.86rem;
+      font-family: var(--sans);
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
     }
     .tab-btn.active {
       background: var(--mint-soft);
-      border-color: rgba(110, 231, 183, 0.42);
+      border-color: var(--border-mint);
       color: var(--mint);
     }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
     .note {
-      font-size: 0.86rem;
+      font-size: 0.82rem;
       color: #fde68a;
       background: rgba(245, 158, 11, 0.1);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 14px;
-    }
-    body.light .note {
-      color: #92400e;
-      background: rgba(245, 158, 11, 0.14);
-    }
-
-    .code-label {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin: 12px 0 6px;
-      font-weight: 600;
-    }
-    .code-box {
-      position: relative;
-      background: rgba(7, 11, 18, 0.85);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 15px 72px 15px 16px;
-      overflow-x: auto;
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      border-radius: 10px;
+      padding: 9px 12px;
       margin-bottom: 12px;
     }
-    body.light .code-box { background: #0f172a; }
-    .code-box pre {
-      margin: 0;
-      font-family: var(--mono);
-      font-size: 0.84rem;
-      color: #d1fae5;
-      white-space: pre;
+    body.light .note { color: #92400e; background: rgba(245, 158, 11, 0.14); }
+
+    .code-shell {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(7, 12, 17, 0.9);
+      overflow: hidden;
+      margin-bottom: 12px;
+      max-width: 100%;
     }
+    .code-shell:last-child { margin-bottom: 0; }
+    .code-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 0.78rem;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+    .code-top-left { display: flex; align-items: center; gap: 10px; }
     .copy-btn {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      background: rgba(16, 24, 36, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(255, 255, 255, 0.04);
       color: #e2e8f0;
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 0.76rem;
+      border-radius: 7px;
+      padding: 3px 9px;
+      font-family: var(--sans);
+      font-size: 0.74rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .copy-btn:hover { border-color: var(--mint); color: var(--mint); }
-    .copy-btn.copied { border-color: var(--mint); color: var(--mint); }
-
-    .preview-frame {
-      margin-top: 16px;
-      border-radius: 18px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      padding: 10px;
-    }
-    .preview-frame img {
-      display: block;
-      width: 100%;
-      height: auto;
-      border-radius: 12px;
+    .copy-btn:hover, .copy-btn.copied { border-color: var(--mint); color: var(--mint); }
+    .code-shell pre {
+      margin: 0;
+      padding: 14px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: #d1fae5;
+      line-height: 1.55;
     }
 
+    /* CTA Banner */
+    .cta-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 26px 32px;
+      border-radius: 20px;
+      border: 1px solid var(--border-mint);
+      background:
+        radial-gradient(420px 180px at 85% 50%, rgba(52, 211, 153, 0.22), transparent 70%),
+        linear-gradient(120deg, rgba(13, 38, 34, 0.85), rgba(10, 22, 26, 0.9));
+      margin: 10px 0 36px;
+    }
+    body.light .cta-banner {
+      background: linear-gradient(120deg, #ecfdf5, #d1fae5);
+    }
+    .cta-left { display: flex; align-items: center; gap: 18px; }
+    .cta-left img {
+      width: 66px;
+      height: 52px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border-mint);
+      flex-shrink: 0;
+    }
+    .cta-banner h2 { margin: 0 0 4px; font-size: 1.35rem; letter-spacing: -0.02em; }
+    .cta-banner p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+
+    /* Footer */
     footer {
-      margin-top: 56px;
       border-top: 1px solid var(--border);
-      padding: 26px 0 38px;
+      padding: 22px 0 34px;
       color: var(--muted);
-      font-size: 0.88rem;
+      font-size: 0.84rem;
     }
     .footer-inner {
       display: flex;
@@ -703,130 +543,39 @@
       align-items: center;
       gap: 12px;
     }
+    .footer-brand { display: inline-flex; align-items: center; gap: 8px; }
+    .footer-brand img { width: 20px; height: 20px; object-fit: contain; display: block; }
+    .footer-links { display: inline-flex; align-items: center; gap: 10px; }
     footer a:hover { color: var(--mint); }
 
-    @media (max-width: 980px) {
-      .hero { grid-template-columns: 1fr; padding-top: 40px; }
+    @media (max-width: 960px) {
+      .hero, .overview, .split-card { grid-template-columns: 1fr; }
       .browser-card { transform: none; }
-      .bento-top { grid-template-columns: 1fr 1fr; }
-      .overview-card { grid-template-columns: 1fr; }
+      .feature-strip { grid-template-columns: 1fr; }
+      .f-item { border-right: 0; padding: 6px 0; }
+      .stats-bar { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+      .stat { border-right: 0; }
+      .cta-banner { flex-direction: column; align-items: flex-start; }
     }
     @media (max-width: 640px) {
       .nav-center { display: none; }
-      .bento-top { grid-template-columns: 1fr; }
-      .browser-body { grid-template-columns: 1fr; }
       .gh-pill span { display: none; }
     }
-    /* ===== Unified Bento Layout ===== */
-    .bento {
-      display: grid;
-      grid-template-columns: repeat(12, 1fr);
-      grid-auto-rows: minmax(0, auto);
-      gap: 16px;
-      margin: 14px 0 52px;
-    }
-    .bento .bento-top,
-    .bento .overview-card,
-    .bento .overview-stack {
-      display: contents;
-    }
-    .bento .card,
-    .bento .mini-box,
-    .bento .overview-art {
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-    }
-    .bento .card:hover,
-    .bento .mini-box:hover {
-      transform: translateY(-3px);
-      border-color: var(--border-strong);
-      box-shadow: 0 16px 40px rgba(16, 185, 129, 0.12);
-    }
-
-    /* Big overview card (left, spans two rows) */
-    .bento .overview-left {
-      grid-column: 1 / span 7;
-      grid-row: 1 / span 2;
-      background:
-        radial-gradient(420px 240px at 0% 0%, rgba(52, 211, 153, 0.18), transparent 70%),
-        var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 34px;
-      backdrop-filter: blur(12px);
-    }
-    .bento .overview-title { font-size: 2rem; margin-bottom: 14px; }
-    .bento .overview-left p { font-size: 1.02rem; max-width: 460px; }
-
-    /* Art card (top right) */
-    .bento .overview-art {
-      grid-column: 8 / span 5;
-      grid-row: 1;
-      min-height: 190px;
-      border-radius: 22px;
-    }
-    /* Stats (right, below art) */
-    .bento .stats-card {
-      grid-column: 8 / span 5;
-      grid-row: 2;
-      border-radius: 22px;
-      background:
-        radial-gradient(300px 160px at 100% 0%, rgba(139, 92, 246, 0.14), transparent 70%),
-        var(--bg-card);
-    }
-
-    /* Feature row: 3 equal cards */
-    .bento .feature-card { grid-row: 3; border-radius: 22px; padding: 26px; }
-    .bento .feature-card:nth-child(1) { grid-column: 1 / span 4; }
-    .bento .feature-card:nth-child(2) { grid-column: 5 / span 4; }
-    .bento .feature-card:nth-child(3) { grid-column: 9 / span 4; }
-    .bento .feature-icon {
-      width: 44px;
-      height: 44px;
-      padding: 10px;
-      border-radius: 12px;
-      background: var(--mint-soft);
-      border: 1px solid rgba(110, 231, 183, 0.3);
-    }
-
-    /* Tech row: 2 wide cards */
-    .bento .overview-stack .mini-box { border-radius: 22px; padding: 20px 24px; }
-    .bento .overview-stack .mini-box:nth-child(1) { grid-column: 1 / span 6; grid-row: 4; }
-    .bento .overview-stack .mini-box:nth-child(2) { grid-column: 7 / span 6; grid-row: 4; }
-
-    @media (max-width: 980px) {
-      .bento .overview-left,
-      .bento .overview-art,
-      .bento .stats-card,
-      .bento .feature-card:nth-child(n),
-      .bento .overview-stack .mini-box:nth-child(n) {
-        grid-column: 1 / -1;
-        grid-row: auto;
-      }
-    }
-    .browser-shot { background: #fff; line-height: 0; }
-    .browser-shot img { display: block; width: 100%; height: auto; }
-    animate-icons { display: inline-flex; align-items: center; justify-content: center; }
-    .stat-item animate-icons { color: var(--mint); margin-bottom: 6px; }
-    .mini-head animate-icons, .overview-title animate-icons { color: var(--mint); }
-    .feature-icon { display: inline-flex; margin-bottom: 12px; box-sizing: border-box; }
-    .overview-art { padding: 0; }
-    .overview-art img { width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(1.45); display: block; position: absolute; inset: 0; }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/@animateicons/vanilla/dist/cdn/lucide.js"></script>
 </head>
 <body>
   <header>
     <div class="container nav">
       <a class="brand" href="#">
-        <animate-icons name="github" size="20"></animate-icons>
+        <span class="brand-icon"><img src="logo.webp" alt="munumail logo" /></span>
         <span>munumail</span>
       </a>
 
       <nav class="nav-center" aria-label="Main">
-        <a class="active" href="#" data-en="Home" data-my="Utama">Home</a>
-        <a href="#install" data-en="Install" data-my="Pasang">Install</a>
-        <a id="docsNavLink" href="https://github.com/nuzlee/munumail/blob/main/docs/docs-eng.md" target="_blank" rel="noopener">Docs</a>
-        <a href="#guide" data-en="Guide" data-my="Panduan">Guide</a>
+        <a class="active" href="index.html" data-en="Home" data-my="Utama">Home</a>
+        <a href="install.html" data-en="Install" data-my="Pasang">Install</a>
+        <a href="docs.html">Docs</a>
+        <a href="releases.html" data-en="Releases" data-my="Versi">Releases</a>
       </nav>
 
       <div class="nav-right">
@@ -837,8 +586,13 @@
         <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle theme" title="Toggle theme">
           <animate-icons name="moon" size="16"></animate-icons>
         </button>
+        <button type="button" class="gh-pill" id="starBtn" title="Star munumail">
+          <animate-icons name="star" size="15"></animate-icons>
+          <span id="starLabel">Star</span>
+          <span id="starCount" style="color:var(--mint);font-weight:700;">—</span>
+        </button>
         <a class="gh-pill" href="https://github.com/nuzlee/munumail" target="_blank" rel="noopener">
-          <animate-icons name="github" size="20"></animate-icons>
+          <animate-icons name="github" size="16"></animate-icons>
           <span>View on GitHub</span>
         </a>
       </div>
@@ -846,306 +600,188 @@
   </header>
 
   <main class="container">
-    <!-- Split Hero -->
+    <!-- Hero -->
     <section class="hero">
       <div>
         <div class="pill-badge">
-          <animate-icons name="github" size="20"></animate-icons>
+          <animate-icons name="github" size="14"></animate-icons>
           <span>GitHub Pages</span>
         </div>
-
         <h1>munumail</h1>
         <p class="hero-desc"
            data-en="Ultra-lightweight local SMTP server for developers. Capture, preview, test, and manage emails locally in a single binary."
            data-my="Pelayan SMTP tempatan ultra-ringan untuk pembangun. Tangkap, pratonton, uji dan urus e-mel secara tempatan dalam satu fail binary.">
           Ultra-lightweight local SMTP server for developers. Capture, preview, test, and manage emails locally in a single binary.
         </p>
-
         <div class="cta-row">
-          <a class="btn btn-mint" href="#install">
-            <span data-en="Install MunuMail" data-my="Pasang MunuMail">Install MunuMail</span>
+          <a class="btn btn-mint" href="install.html">
+            <span data-en="Try MunuMail" data-my="Cuba MunuMail">Try MunuMail</span>
             <span>↗</span>
           </a>
-          <a class="btn btn-outline" href="https://github.com/nuzlee/munumail/releases/latest" target="_blank" rel="noopener">
+          <a class="btn btn-outline" href="releases.html">
             <span data-en="Latest Release" data-my="Versi Terkini">Latest Release</span>
           </a>
         </div>
-
         <div class="meta-pills">
-          <span class="meta-pill">⚡ <strong data-en="Single Binary" data-my="Satu Binary">Single Binary</strong></span>
-          <span class="meta-pill">🔒 <strong>STARTTLS &amp; AUTH</strong></span>
-          <span class="meta-pill">📄 <strong>MIT License</strong></span>
+          <span class="meta-pill"><animate-icons name="zap" size="14"></animate-icons> <span data-en="Single Binary" data-my="Satu Binary">Single Binary</span></span>
+          <span class="meta-pill"><animate-icons name="shield-check" size="14"></animate-icons> STARTTLS &amp; AUTH</span>
+          <span class="meta-pill"><animate-icons name="shield" size="14"></animate-icons> MIT License</span>
         </div>
       </div>
 
-      <!-- Stylized Browser Mockup -->
-      <div class="mockup-stage" aria-hidden="true">
-        <svg class="sparks" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+      <div class="mockup-stage">
+        <svg class="sparks" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
           <line x1="8" y1="22" x2="18" y2="8" />
           <line x1="16" y1="24" x2="30" y2="18" />
           <line x1="18" y1="30" x2="28" y2="30" />
         </svg>
-
         <div class="browser-card">
           <div class="browser-bar">
-            <div class="dots">
-              <span class="dot-r"></span>
-              <span class="dot-y"></span>
-              <span class="dot-g"></span>
-            </div>
-            <div class="url-bar">🔒 http://127.0.0.1:8687</div>
+            <div class="dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+            <div class="url-bar">http://127.0.0.1:8687</div>
           </div>
-
-          <div class="browser-shot"><img src="preview.gif?v=4" alt="MunuMail Web UI Preview" /></div>
+          <div class="browser-shot">
+            <img src="preview.gif?v=4" alt="MunuMail Web UI Preview" />
+          </div>
         </div>
       </div>
     </section>
 
-    <div class="bento">
-    <!-- Bento Top Row -->
-    <section class="bento-top">
-      <div class="card feature-card">
-        <animate-icons class="feature-icon" name="zap" size="24"></animate-icons>
-        <h3 data-en="Instant" data-my="Pantas">Instant</h3>
-        <p data-en="Download a single binary and run — zero runtime dependencies."
-           data-my="Muat turun satu fail binary dan terus jalankan — tanpa kebergantungan.">
-          Download a single binary and run — zero runtime dependencies.
-        </p>
-      </div>
-
-      <div class="card feature-card">
-        <animate-icons class="feature-icon" name="shield-check" size="24"></animate-icons>
-        <h3 data-en="Local &amp; Safe" data-my="Tempatan &amp; Selamat">Local &amp; Safe</h3>
-        <p data-en="Emails stay on your machine. STARTTLS &amp; AUTH supported."
-           data-my="E-mel kekal di komputer anda. Menyokong STARTTLS &amp; AUTH.">
-          Emails stay on your machine. STARTTLS &amp; AUTH supported.
-        </p>
-      </div>
-
-      <div class="card feature-card">
-        <animate-icons class="feature-icon" name="layers" size="24"></animate-icons>
-        <h3 data-en="Auto-Config" data-my="Auto-Config">Auto-Config</h3>
-        <p data-en="Detects and updates .env, .env.local, and application.properties."
-           data-my="Mengesan dan mengemas kini .env, .env.local, dan application.properties.">
-          Detects and updates .env, .env.local, and application.properties.
-        </p>
-      </div>
-
-      <div class="card stats-card">
-        <div class="stat-item">
-          <animate-icons name="monitor" size="24"></animate-icons>
-          <div class="stat-val">8687</div>
-          <div class="stat-label">Web UI</div>
+    <!-- Feature Strip -->
+    <section class="feature-strip">
+      <div class="f-item">
+        <div class="f-icon"><animate-icons name="zap" size="20"></animate-icons></div>
+        <div>
+          <h3 data-en="Instant" data-my="Pantas">Instant</h3>
+          <p data-en="Download and run in seconds — zero runtime dependencies."
+             data-my="Muat turun dan jalankan serta-merta — tanpa kebergantungan.">
+            Download and run in seconds — zero runtime dependencies.
+          </p>
         </div>
-        <div class="stat-item">
-          <animate-icons name="mail" size="24"></animate-icons>
-          <div class="stat-val">2106</div>
-          <div class="stat-label">SMTP</div>
+      </div>
+      <div class="f-item">
+        <div class="f-icon"><animate-icons name="shield-check" size="20"></animate-icons></div>
+        <div>
+          <h3 data-en="Local &amp; Safe" data-my="Tempatan &amp; Selamat">Local &amp; Safe</h3>
+          <p data-en="Emails stay on your machine. STARTTLS &amp; AUTH supported."
+             data-my="E-mel kekal di komputer anda. Menyokong STARTTLS &amp; AUTH.">
+            Emails stay on your machine. STARTTLS &amp; AUTH supported.
+          </p>
         </div>
-        <div class="stat-item">
-          <animate-icons name="shield" size="24"></animate-icons>
-          <div class="stat-val">MIT</div>
-          <div class="stat-label" data-en="License" data-my="Lesen">License</div>
+      </div>
+      <div class="f-item">
+        <div class="f-icon"><animate-icons name="layers" size="20"></animate-icons></div>
+        <div>
+          <h3 data-en="Auto-Config" data-my="Auto-Config">Auto-Config</h3>
+          <p data-en="Detects and updates .env, .env.local, and application.properties."
+             data-my="Mengesan dan mengemas kini .env, .env.local, dan application.properties.">
+            Detects and updates .env, .env.local, and application.properties.
+          </p>
         </div>
       </div>
     </section>
 
-    <!-- Project Overview Card -->
-    <section class="card overview-card">
-      <div class="overview-left">
-        <h2 class="overview-title">
-          <animate-icons name="layers" size="28"></animate-icons>
+    <!-- Project Overview -->
+    <section class="glass-card" style="text-align:center; padding:38px 28px;">
+      <div class="overview-copy" style="max-width:680px; margin:0 auto;">
+        <div class="pill-badge">
+          <animate-icons name="layers" size="14"></animate-icons>
           <span data-en="Project Overview" data-my="Gambaran Projek">Project Overview</span>
+        </div>
+        <h2 data-en="A developer-friendly local SMTP server." data-my="Pelayan SMTP tempatan yang mesra pembangun.">
+          A developer-friendly local SMTP server.
         </h2>
         <p data-en="A lightweight, open-source local SMTP server built for fast development workflows across Laragon, XAMPP, Docker, and standalone setups."
            data-my="Pelayan SMTP tempatan sumber terbuka yang ringan untuk aliran kerja pembangunan pantas pada Laragon, XAMPP, Docker, dan standalone.">
           A lightweight, open-source local SMTP server built for fast development workflows across Laragon, XAMPP, Docker, and standalone setups.
         </p>
+        <a class="btn btn-outline" href="docs.html">
+          <span data-en="Read the Docs" data-my="Baca Dokumentasi">Read the Docs</span>
+          <span>→</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Stats Bar -->
+    <section class="glass-card stats-bar">
+      <div class="stat">
+        <animate-icons name="monitor" size="24"></animate-icons>
         <div>
-          <a id="docsHeroBtn" class="btn btn-outline" href="https://github.com/nuzlee/munumail/blob/main/docs/docs-eng.md" target="_blank" rel="noopener">
-            <span data-en="Read the Docs" data-my="Baca Dokumentasi">Read the Docs</span>
-            <span>→</span>
-          </a>
+          <div class="stat-val">8687</div>
+          <div class="stat-lbl">Web UI</div>
         </div>
       </div>
-
-      <div class="overview-art" aria-hidden="true">
-        <img src="envelope.jpg" alt="" />
-      </div>
-
-      <div class="overview-stack">
-        <div class="mini-box">
-          <div class="mini-head">
-            <animate-icons name="code" size="18"></animate-icons>
-            <span data-en="Built with" data-my="Dibina dengan">Built with</span>
-          </div>
-          <div class="chip-row">
-            <span class="chip mint">Go</span>
-            <span class="chip">STARTTLS</span>
-            <span class="chip">Embedded UI</span>
-            <span class="chip">REST API</span>
-          </div>
+      <div class="stat">
+        <animate-icons name="mail" size="24"></animate-icons>
+        <div>
+          <div class="stat-val">2106</div>
+          <div class="stat-lbl" data-en="SMTP Port" data-my="Port SMTP">SMTP Port</div>
         </div>
-        <div class="mini-box">
-          <div class="mini-head">
-            <animate-icons name="rocket" size="18"></animate-icons>
-            <span data-en="Runs on" data-my="Berjalan di">Runs on</span>
-          </div>
-          <div class="chip-row">
-            <span class="chip">Windows</span>
-            <span class="chip">Linux</span>
-            <span class="chip">macOS</span>
-            <span class="chip mint">Docker</span>
-          </div>
+      </div>
+      <div class="stat">
+        <animate-icons name="shield" size="24"></animate-icons>
+        <div>
+          <div class="stat-val">MIT</div>
+          <div class="stat-lbl" data-en="License" data-my="Lesen">License</div>
+        </div>
+      </div>
+      <div class="stat">
+        <animate-icons name="code" size="24"></animate-icons>
+        <div>
+          <div class="stat-val">Go</div>
+          <div class="stat-lbl" data-en="Single Binary" data-my="Satu Binary">Single Binary</div>
         </div>
       </div>
     </section>
 
-    </div>
-
-    <!-- Live Preview GIF -->
-    <section class="block">
-      <h2 class="section-title" data-en="Web UI Preview" data-my="Pratonton Web UI">Web UI Preview</h2>
-      <p class="section-sub" data-en="Clean, fast inbox interface available at http://127.0.0.1:8687." data-my="Antara muka peti masuk yang kemas dan pantas di http://127.0.0.1:8687.">
-        Clean, fast inbox interface available at http://127.0.0.1:8687.
-      </p>
-      <div class="preview-frame">
-        <img src="preview.gif?v=4" alt="MunuMail Web UI Preview" loading="lazy" />
-      </div>
-    </section>
-
-    <!-- Install -->
-    <section class="block" id="install">
-      <h2 class="section-title" data-en="Install MunuMail" data-my="Pasang MunuMail">Install MunuMail</h2>
-      <p class="section-sub" data-en="Choose your platform and copy the command." data-my="Pilih platform anda dan salin arahan di bawah.">
-        Choose your platform and copy the command.
-      </p>
-
-      <div class="tabs" role="tablist">
-        <button class="tab-btn active" type="button" data-tab="win-laragon">Windows (Laragon / XAMPP)</button>
-        <button class="tab-btn" type="button" data-tab="win-standalone">Windows Standalone</button>
-        <button class="tab-btn" type="button" data-tab="linux">Linux (amd64)</button>
-        <button class="tab-btn" type="button" data-tab="macos">macOS</button>
-        <button class="tab-btn" type="button" data-tab="docker">Docker</button>
-      </div>
-
-      <div class="tab-panel active" id="tab-win-laragon">
-        <div class="note"
-             data-en="Run your terminal as Administrator so hosts (127.0.0.1 munumail) can be updated automatically."
-             data-my="Jalankan terminal sebagai Administrator supaya fail hosts (127.0.0.1 munumail) boleh dikemas kini secara automatik.">
-          Run your terminal as Administrator so hosts (127.0.0.1 munumail) can be updated automatically.
-        </div>
-        <div class="code-label">PowerShell</div>
-        <div class="code-box">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre>Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile "$env:TEMP\munumail.exe"; if ($?) { &amp; "$env:TEMP\munumail.exe" --install; Remove-Item "$env:TEMP\munumail.exe" -Force -ErrorAction SilentlyContinue }</pre>
-        </div>
-        <div class="code-label">CMD Windows / Cmder (Laragon)</div>
-        <div class="code-box">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre>curl.exe -fL "https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe" -o "%TEMP%\munumail.exe" &amp;&amp; "%TEMP%\munumail.exe" --install &amp;&amp; del "%TEMP%\munumail.exe"</pre>
+    <!-- CTA Banner -->
+    <section class="cta-banner">
+      <div class="cta-left">
+        <img src="envelope.jpg" alt="" aria-hidden="true" />
+        <div>
+          <h2 data-en="Ready to try MunuMail?" data-my="Sedia mencuba MunuMail?">Ready to try MunuMail?</h2>
+          <p data-en="Set up a local SMTP server in minutes and start testing your emails today."
+             data-my="Sediakan pelayan SMTP tempatan dalam beberapa minit dan mula uji e-mel anda hari ini.">
+            Set up a local SMTP server in minutes and start testing your emails today.
+          </p>
         </div>
       </div>
-
-      <div class="tab-panel" id="tab-win-standalone">
-        <div class="code-label">PowerShell</div>
-        <div class="code-box">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre>mkdir "$env:LOCALAPPDATA\munumail" -Force | Out-Null
-Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile "$env:LOCALAPPDATA\munumail\munumail.exe"
-# Optional: add to User PATH
-[Environment]::SetEnvironmentVariable('Path', ([Environment]::GetEnvironmentVariable('Path','User') + ";$env:LOCALAPPDATA\munumail"), 'User')
-# Run
-&amp; "$env:LOCALAPPDATA\munumail\munumail.exe"</pre>
-        </div>
-        <div class="code-label">CMD</div>
-        <div class="code-box">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre>mkdir "%LOCALAPPDATA%\munumail" 2&gt;nul
-curl.exe -fL "https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe" -o "%LOCALAPPDATA%\munumail\munumail.exe" &amp;&amp; "%LOCALAPPDATA%\munumail\munumail.exe"</pre>
-        </div>
-      </div>
-
-      <div class="tab-panel" id="tab-linux">
-        <div class="code-box">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre>curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-linux-amd64 -o munumail
-chmod +x munumail
-sudo mv munumail /usr/local/bin/munumail</pre>
-        </div>
-      </div>
-
-      <div class="tab-panel" id="tab-macos">
-        <div class="code-label">Apple Silicon (arm64)</div>
-        <div class="code-box">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre>curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-darwin-arm64 -o munumail
-chmod +x munumail
-sudo mv munumail /usr/local/bin/munumail</pre>
-        </div>
-        <div class="code-label">Intel (amd64)</div>
-        <div class="code-box">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre>curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-darwin-amd64 -o munumail
-chmod +x munumail
-sudo mv munumail /usr/local/bin/munumail</pre>
-        </div>
-      </div>
-
-      <div class="tab-panel" id="tab-docker">
-        <div class="code-box">
-          <button class="copy-btn" type="button">Copy</button>
-          <pre>docker compose up -d</pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- Essential Guide -->
-    <section class="block" id="guide">
-      <h2 class="section-title" data-en="Essential Guide" data-my="Panduan Ringkas">Essential Guide</h2>
-      <div class="code-box">
-        <button class="copy-btn" type="button">Copy</button>
-        <pre># Run in any project (auto-configures SMTP in .env / .env.local / application.properties)
-munumail
-
-# Skip auto-config
-munumail --no-config
-
-# Self-update (auto-restarts munumail; close it first if locked)
-munumail --update
-
-# Uninstall
-munumail --uninstall
-
-# Manage conflicting local mail relays (Laragon usr/Procfile with .munumail.bak backup)
-munumail --list-relays
-munumail --disable-relays
-munumail --enable-relays</pre>
-      </div>
+      <a class="btn btn-mint" href="install.html">
+        <span data-en="Try MunuMail Now" data-my="Cuba MunuMail Sekarang">Try MunuMail Now</span>
+        <span>↗</span>
+      </a>
     </section>
   </main>
 
   <footer>
     <div class="container footer-inner">
-      <div>
-        <strong>munumail</strong> · <span data-en="Developer:" data-my="Pembangun:">Developer:</span>
-        <a href="https://nuzlee.dev" target="_blank" rel="noopener">nuzlee.dev</a>
+      <div class="footer-brand">
+        <img src="logo.webp" alt="munumail logo" />
+        <strong>munumail</strong> · <span data-en="by" data-my="oleh">by</span>
+        <a href="https://nuzlee.dev" target="_blank" rel="noopener">nuzleedev</a>
       </div>
-      <div>
-        <a href="https://github.com/nuzlee/munumail/blob/main/docs/docs-eng.md" target="_blank" rel="noopener">Docs (EN)</a>
-        ·
-        <a href="https://github.com/nuzlee/munumail/blob/main/docs/docs-my.md" target="_blank" rel="noopener">Docs (BM)</a>
-        ·
+      <div class="footer-links">
+        <a href="install.html" data-en="Install" data-my="Pasang">Install</a>
+        <span>·</span>
+        <a href="docs.html">Docs</a>
+        <span>·</span>
+        <a href="releases.html" data-en="Releases" data-my="Versi">Releases</a>
+        <span>·</span>
         <a href="https://github.com/nuzlee/munumail/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        <a href="https://github.com/nuzlee/munumail" target="_blank" rel="noopener" aria-label="GitHub">
+          <animate-icons name="github" size="16"></animate-icons>
+        </a>
       </div>
     </div>
   </footer>
 
   <script>
-    // Language toggle
     const langBtns = document.querySelectorAll('[data-lang]');
-    const docsNavLink = document.getElementById('docsNavLink');
-    const docsHeroBtn = document.getElementById('docsHeroBtn');
+    const docsLinks = [
+      document.getElementById('docsNavLink'),
+      document.getElementById('docsHeroBtn'),
+      document.getElementById('guideDocsBtn')
+    ];
 
     function setLang(lang) {
       document.documentElement.lang = lang === 'my' ? 'ms' : 'en';
@@ -1156,21 +792,15 @@ munumail --enable-relays</pre>
       const docsUrl = lang === 'my'
         ? 'https://github.com/nuzlee/munumail/blob/main/docs/docs-my.md'
         : 'https://github.com/nuzlee/munumail/blob/main/docs/docs-eng.md';
-      docsNavLink.href = docsUrl;
-      docsHeroBtn.href = docsUrl;
+      docsLinks.forEach(a => { if (a) a.href = docsUrl; });
     }
 
-    langBtns.forEach(btn => {
-      btn.addEventListener('click', () => setLang(btn.dataset.lang));
-    });
+    langBtns.forEach(btn => btn.addEventListener('click', () => setLang(btn.dataset.lang)));
 
-    // Theme toggle
-    const themeBtn = document.getElementById('themeBtn');
-    themeBtn.addEventListener('click', () => {
+    document.getElementById('themeBtn').addEventListener('click', () => {
       document.body.classList.toggle('light');
     });
 
-    // Install tabs
     const tabBtns = document.querySelectorAll('[data-tab]');
     const tabPanels = document.querySelectorAll('.tab-panel');
     tabBtns.forEach(btn => {
@@ -1181,10 +811,9 @@ munumail --enable-relays</pre>
       });
     });
 
-    // Copy buttons
     document.querySelectorAll('.copy-btn').forEach(btn => {
       btn.addEventListener('click', async () => {
-        const pre = btn.parentElement.querySelector('pre');
+        const pre = btn.closest('.code-shell').querySelector('pre');
         try {
           await navigator.clipboard.writeText(pre.textContent);
           const orig = btn.textContent;
@@ -1199,6 +828,40 @@ munumail --enable-relays</pre>
         }
       });
     });
+    (function initStar() {
+      const btn = document.getElementById('starBtn');
+      const lbl = document.getElementById('starLabel');
+      const cnt = document.getElementById('starCount');
+      let initial = null;
+      async function refreshStars() {
+        try {
+          const r = await fetch('https://api.github.com/repos/nuzlee/munumail', { cache: 'no-store' });
+          if (!r.ok) return;
+          const d = await r.json();
+          if (typeof d.stargazers_count === 'number') {
+            cnt.textContent = d.stargazers_count.toLocaleString();
+            if (initial === null) {
+              initial = d.stargazers_count;
+            } else if (d.stargazers_count > initial) {
+              btn.style.borderColor = 'var(--border-mint)';
+              btn.style.background = 'var(--mint-soft)';
+              lbl.textContent = 'Starred';
+            }
+          }
+        } catch (e) {}
+      }
+      refreshStars();
+      btn.addEventListener('click', () => {
+        const w = 960, h = 680;
+        const left = (screen.width - w) / 2;
+        const top = (screen.height - h) / 2;
+        window.open('https://github.com/nuzlee/munumail', 'gh_star', `width=${w},height=${h},left=${left},top=${top},noopener`);
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') refreshStars();
+      });
+      window.addEventListener('focus', refreshStars);
+    })();
   </script>
 </body>
 </html>
