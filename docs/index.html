@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>munumail — Ultra-lightweight local SMTP server for developers</title>
+  <link rel="icon" type="image/webp" href="logo.webp" />
   <meta name="description" content="Capture, preview, test, and manage emails during development — single binary, no real mail server or runtime dependencies needed." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -95,14 +96,18 @@
       letter-spacing: -0.02em;
     }
     .brand-icon {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border-radius: 9px;
       display: grid;
       place-items: center;
-      background: var(--mint-soft);
-      border: 1px solid var(--border-mint);
-      color: var(--mint);
+      overflow: hidden;
+    }
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
     }
     .nav-center {
       display: flex;
@@ -536,7 +541,7 @@
       gap: 12px;
     }
     .footer-brand { display: inline-flex; align-items: center; gap: 8px; }
-    .footer-brand animate-icons { color: var(--mint); }
+    .footer-brand img { width: 20px; height: 20px; object-fit: contain; display: block; }
     .footer-links { display: inline-flex; align-items: center; gap: 10px; }
     footer a:hover { color: var(--mint); }
 
@@ -559,7 +564,7 @@
   <header>
     <div class="container nav">
       <a class="brand" href="#">
-        <span class="brand-icon"><animate-icons name="mail" size="17"></animate-icons></span>
+        <span class="brand-icon"><img src="logo.webp" alt="munumail logo" /></span>
         <span>munumail</span>
       </a>
 
@@ -877,7 +882,7 @@ munumail --enable-relays</pre>
   <footer>
     <div class="container footer-inner">
       <div class="footer-brand">
-        <animate-icons name="mail" size="16"></animate-icons>
+        <img src="logo.webp" alt="munumail logo" />
         <strong>munumail</strong> · <span data-en="by" data-my="oleh">by</span>
         <a href="https://nuzlee.dev" target="_blank" rel="noopener">nuzleedev</a>
       </div>
