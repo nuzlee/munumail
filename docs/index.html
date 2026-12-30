@@ -674,11 +674,8 @@
     </section>
 
     <!-- Project Overview -->
-    <section class="glass-card overview">
-      <div class="overview-media">
-        <img src="preview.gif?v=4" alt="MunuMail Inbox UI" loading="lazy" />
-      </div>
-      <div class="overview-copy">
+    <section class="glass-card" style="text-align:center; padding:38px 28px;">
+      <div class="overview-copy" style="max-width:680px; margin:0 auto;">
         <div class="pill-badge">
           <animate-icons name="layers" size="14"></animate-icons>
           <span data-en="Project Overview" data-my="Gambaran Projek">Project Overview</span>
@@ -726,137 +723,6 @@
           <div class="stat-val">Go</div>
           <div class="stat-lbl" data-en="Single Binary" data-my="Satu Binary">Single Binary</div>
         </div>
-      </div>
-    </section>
-
-    <!-- Install Card -->
-    <section class="glass-card split-card" id="install">
-      <div class="split-left">
-        <div class="split-head">
-          <animate-icons name="code" size="24"></animate-icons>
-          <h2 data-en="Install MunuMail" data-my="Pasang MunuMail">Install MunuMail</h2>
-        </div>
-        <p data-en="Choose your platform and copy the command to get started quickly."
-           data-my="Pilih platform anda dan salin arahan untuk bermula dengan pantas.">
-          Choose your platform and copy the command to get started quickly.
-        </p>
-      </div>
-
-      <div>
-        <div class="tabs" role="tablist">
-          <button class="tab-btn active" type="button" data-tab="win-laragon">Windows (Laragon / XAMPP)</button>
-          <button class="tab-btn" type="button" data-tab="win-standalone">Windows Standalone</button>
-          <button class="tab-btn" type="button" data-tab="linux">Linux (amd64)</button>
-          <button class="tab-btn" type="button" data-tab="macos">macOS</button>
-          <button class="tab-btn" type="button" data-tab="docker">Docker</button>
-        </div>
-
-        <div class="tab-panel active" id="tab-win-laragon">
-          <div class="note"
-               data-en="Run your terminal as Administrator so hosts (127.0.0.1 munumail) can be updated automatically."
-               data-my="Jalankan terminal sebagai Administrator supaya fail hosts (127.0.0.1 munumail) boleh dikemas kini secara automatik.">
-            Run your terminal as Administrator so hosts (127.0.0.1 munumail) can be updated automatically.
-          </div>
-          <div class="code-shell">
-            <div class="code-top"><span>PowerShell</span><button class="copy-btn" type="button">Copy</button></div>
-            <pre>Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile "$env:TEMP\munumail.exe"; if ($?) { &amp; "$env:TEMP\munumail.exe" --install; Remove-Item "$env:TEMP\munumail.exe" -Force -ErrorAction SilentlyContinue }</pre>
-          </div>
-          <div class="code-shell">
-            <div class="code-top"><span>CMD Windows / Cmder (Laragon)</span><button class="copy-btn" type="button">Copy</button></div>
-            <pre>curl.exe -fL "https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe" -o "%TEMP%\munumail.exe" &amp;&amp; "%TEMP%\munumail.exe" --install &amp;&amp; del "%TEMP%\munumail.exe"</pre>
-          </div>
-        </div>
-
-        <div class="tab-panel" id="tab-win-standalone">
-          <div class="code-shell">
-            <div class="code-top"><span>PowerShell</span><button class="copy-btn" type="button">Copy</button></div>
-            <pre>mkdir "$env:LOCALAPPDATA\munumail" -Force | Out-Null
-Invoke-WebRequest https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe -OutFile "$env:LOCALAPPDATA\munumail\munumail.exe"
-# Optional: add to User PATH
-[Environment]::SetEnvironmentVariable('Path', ([Environment]::GetEnvironmentVariable('Path','User') + ";$env:LOCALAPPDATA\munumail"), 'User')
-&amp; "$env:LOCALAPPDATA\munumail\munumail.exe"</pre>
-          </div>
-          <div class="code-shell">
-            <div class="code-top"><span>CMD</span><button class="copy-btn" type="button">Copy</button></div>
-            <pre>mkdir "%LOCALAPPDATA%\munumail" 2&gt;nul
-curl.exe -fL "https://github.com/nuzlee/munumail/releases/latest/download/munumail-windows-amd64.exe" -o "%LOCALAPPDATA%\munumail\munumail.exe" &amp;&amp; "%LOCALAPPDATA%\munumail\munumail.exe"</pre>
-          </div>
-        </div>
-
-        <div class="tab-panel" id="tab-linux">
-          <div class="code-shell">
-            <div class="code-top"><span>Bash</span><button class="copy-btn" type="button">Copy</button></div>
-            <pre>curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-linux-amd64 -o munumail
-chmod +x munumail
-sudo mv munumail /usr/local/bin/munumail</pre>
-          </div>
-        </div>
-
-        <div class="tab-panel" id="tab-macos">
-          <div class="code-shell">
-            <div class="code-top"><span>Apple Silicon (arm64)</span><button class="copy-btn" type="button">Copy</button></div>
-            <pre>curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-darwin-arm64 -o munumail
-chmod +x munumail
-sudo mv munumail /usr/local/bin/munumail</pre>
-          </div>
-          <div class="code-shell">
-            <div class="code-top"><span>Intel (amd64)</span><button class="copy-btn" type="button">Copy</button></div>
-            <pre>curl -fL https://github.com/nuzlee/munumail/releases/latest/download/munumail-darwin-amd64 -o munumail
-chmod +x munumail
-sudo mv munumail /usr/local/bin/munumail</pre>
-          </div>
-        </div>
-
-        <div class="tab-panel" id="tab-docker">
-          <div class="code-shell">
-            <div class="code-top"><span>Docker Compose</span><button class="copy-btn" type="button">Copy</button></div>
-            <pre>docker compose up -d</pre>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Essential Guide Card -->
-    <section class="glass-card split-card" id="guide">
-      <div class="split-left">
-        <div class="split-head">
-          <animate-icons name="layers" size="24"></animate-icons>
-          <h2 data-en="Essential Guide" data-my="Panduan Ringkas">Essential Guide</h2>
-        </div>
-        <p data-en="Common commands to run, configure, and manage MunuMail."
-           data-my="Arahan lazim untuk menjalankan, mengkonfigurasi, dan mengurus MunuMail.">
-          Common commands to run, configure, and manage MunuMail.
-        </p>
-        <a class="btn btn-outline" href="docs.html">
-          <span data-en="View Full Guide" data-my="Lihat Panduan Penuh">View Full Guide</span>
-          <span>→</span>
-        </a>
-      </div>
-
-      <div class="code-shell">
-        <div class="code-top">
-          <span class="code-top-left">
-            <span class="dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></span>
-            <span>Quick Commands</span>
-          </span>
-          <button class="copy-btn" type="button">Copy</button>
-        </div>
-        <pre># Run with auto-config
-munumail
-
-# Skip auto-config
-munumail --no-config
-
-# Self-update
-munumail --update
-
-# Uninstall
-munumail --uninstall
-
-# Manage conflicting local mail relays (Laragon usr/Procfile)
-munumail --list-relays
-munumail --disable-relays
-munumail --enable-relays</pre>
       </div>
     </section>
 
