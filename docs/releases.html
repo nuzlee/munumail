@@ -238,41 +238,16 @@
       const btn = document.getElementById('starBtn');
       const lbl = document.getElementById('starLabel');
       const cnt = document.getElementById('starCount');
-      const cacheKey = 'munumail_stars_cache';
-      let initial = null;
-      let clicked = false;
-      async function refreshStars(force = false) {
-        try {
-          const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
-          if (!force && cached && (Date.now() - cached.ts) < 600000) {
-            cnt.textContent = cached.count.toLocaleString();
-            if (initial === null) initial = cached.count;
-            return;
-          }
-          const r = await fetch('https://api.github.com/repos/nuzlee/munumail');
-          if (!r.ok) return;
-          const d = await r.json();
-          if (typeof d.stargazers_count === 'number') {
-            localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), count: d.stargazers_count }));
-            cnt.textContent = d.stargazers_count.toLocaleString();
-            if (initial === null) { initial = d.stargazers_count; }
-            else if (d.stargazers_count > initial) {
-              btn.style.borderColor = 'var(--border-mint)';
-              btn.style.background = 'var(--mint-soft)';
-              lbl.textContent = 'Starred';
-            }
-          }
-        } catch (e) {}
+      const key = 'munumail_page_starred';
+      let starred = localStorage.getItem(key) === '1';
+      function render() {
+        btn.style.borderColor = starred ? 'var(--border-mint)' : '';
+        btn.style.background = starred ? 'var(--mint-soft)' : '';
+        lbl.textContent = starred ? 'Starred' : 'Star';
+        cnt.textContent = starred ? '1' : '0';
       }
-      refreshStars();
-      btn.addEventListener('click', () => {
-        clicked = true;
-        const w = 960, h = 680;
-        window.open('https://github.com/nuzlee/munumail', 'gh_star', `width=${w},height=${h},left=${(screen.width-w)/2},top=${(screen.height-h)/2},noopener`);
-      });
-      document.addEventListener('visibilitychange', () => {
-        if (clicked && document.visibilityState === 'visible') { clicked = false; refreshStars(true); }
-      });
+      btn.addEventListener('click', () => { starred = !starred; localStorage.setItem(key, starred ? '1' : '0'); render(); });
+      render();
     })();
   </script>
 </body>

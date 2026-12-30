@@ -734,6 +734,36 @@
       </div>
     </section>
 
+    <!-- Star & Comments Card -->
+    <section class="glass-card" id="feedback">
+      <div class="split-head" style="justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <animate-icons name="star" size="22"></animate-icons>
+          <h2 style="margin:0;font-size:1.35rem;" data-en="Star &amp; Comments" data-my="Bintang &amp; Komen">Star &amp; Comments</h2>
+        </div>
+        <button type="button" class="gh-pill" id="cardStarBtn">
+          <animate-icons name="star" size="15"></animate-icons>
+          <span id="cardStarLabel">Star</span>
+          <span id="cardStarCount" style="color:var(--mint);font-weight:700;">0</span>
+        </button>
+      </div>
+      <p style="margin:4px 0 16px;color:var(--muted);font-size:0.88rem;"
+         data-en="Like MunuMail? Leave a star and share your feedback (saved locally in your browser)."
+         data-my="Suka MunuMail? Beri bintang dan kongsikan maklum balas anda (disimpan dalam pelayar anda).">
+        Like MunuMail? Leave a star and share your feedback (saved locally in your browser).
+      </p>
+      <form id="commentForm" style="display:grid;gap:10px;margin-bottom:16px;">
+        <input id="commentName" type="text" placeholder="Your name (optional)"
+               style="padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card-2);color:var(--text);font-family:var(--sans);font-size:0.88rem;" />
+        <textarea id="commentText" rows="3" required placeholder="Write a comment..."
+                  style="padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card-2);color:var(--text);font-family:var(--sans);font-size:0.88rem;resize:vertical;"></textarea>
+        <div>
+          <button type="submit" class="btn btn-mint" data-en="Post Comment" data-my="Hantar Komen">Post Comment</button>
+        </div>
+      </form>
+      <div id="commentList" style="display:grid;gap:10px;"></div>
+    </section>
+
     <!-- CTA Banner -->
     <section class="cta-banner">
       <div class="cta-left">
@@ -828,39 +858,71 @@
         }
       });
     });
-    (function initStar() {
-      const btn = document.getElementById('starBtn');
-      const lbl = document.getElementById('starLabel');
-      const cnt = document.getElementById('starCount');
-      let initial = null;
-      async function refreshStars() {
-        try {
-          const r = await fetch('https://api.github.com/repos/nuzlee/munumail', { cache: 'no-store' });
-          if (!r.ok) return;
-          const d = await r.json();
-          if (typeof d.stargazers_count === 'number') {
-            cnt.textContent = d.stargazers_count.toLocaleString();
-            if (initial === null) {
-              initial = d.stargazers_count;
-            } else if (d.stargazers_count > initial) {
-              btn.style.borderColor = 'var(--border-mint)';
-              btn.style.background = 'var(--mint-soft)';
-              lbl.textContent = 'Starred';
-            }
-          }
-        } catch (e) {}
+    (function initStarAndComments() {
+      const starKey = 'munumail_page_starred';
+      const commentsKey = 'munumail_page_comments';
+      let starred = localStorage.getItem(starKey) === '1';
+
+      const pairs = [
+        [document.getElementById('starBtn'), document.getElementById('starLabel'), document.getElementById('starCount')],
+        [document.getElementById('cardStarBtn'), document.getElementById('cardStarLabel'), document.getElementById('cardStarCount')]
+      ];
+      function renderStars() {
+        pairs.forEach(([btn, lbl, cnt]) => {
+          if (!btn) return;
+          btn.style.borderColor = starred ? 'var(--border-mint)' : '';
+          btn.style.background = starred ? 'var(--mint-soft)' : '';
+          if (lbl) lbl.textContent = starred ? 'Starred' : 'Star';
+          if (cnt) cnt.textContent = starred ? '1' : '0';
+        });
       }
-      refreshStars();
-      btn.addEventListener('click', () => {
-        const w = 960, h = 680;
-        const left = (screen.width - w) / 2;
-        const top = (screen.height - h) / 2;
-        window.open('https://github.com/nuzlee/munumail', 'gh_star', `width=${w},height=${h},left=${left},top=${top},noopener`);
+      pairs.forEach(([btn]) => {
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+          starred = !starred;
+          localStorage.setItem(starKey, starred ? '1' : '0');
+          renderStars();
+        });
       });
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') refreshStars();
-      });
-      window.addEventListener('focus', refreshStars);
+      renderStars();
+
+      const form = document.getElementById('commentForm');
+      const nameEl = document.getElementById('commentName');
+      const textEl = document.getElementById('commentText');
+      const listEl = document.getElementById('commentList');
+      function loadComments() {
+        try { return JSON.parse(localStorage.getItem(commentsKey) || '[]'); } catch (e) { return []; }
+      }
+      function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      function renderComments() {
+        const items = loadComments();
+        if (!items.length) {
+          listEl.innerHTML = '<div style="color:var(--muted);font-size:0.84rem;">No comments yet. Be the first!</div>';
+          return;
+        }
+        listEl.innerHTML = items.map(c => `
+          <div style="padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg-card-2);">
+            <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--muted);margin-bottom:4px;">
+              <strong style="color:var(--mint);">${esc(c.name || 'Anonymous')}</strong>
+              <span>${c.date}</span>
+            </div>
+            <div style="font-size:0.88rem;white-space:pre-wrap;">${esc(c.text)}</div>
+          </div>`).join('');
+      }
+      if (form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const text = textEl.value.trim();
+          if (!text) return;
+          const items = loadComments();
+          items.unshift({ name: nameEl.value.trim(), text, date: new Date().toLocaleString() });
+          localStorage.setItem(commentsKey, JSON.stringify(items));
+          nameEl.value = '';
+          textEl.value = '';
+          renderComments();
+        });
+        renderComments();
+      }
     })();
   </script>
 </body>
