@@ -868,17 +868,22 @@
       const commentsKey = 'munumail_page_comments';
       let starred = localStorage.getItem(starKey) === '1';
 
+      function loadComments() {
+        try { return JSON.parse(localStorage.getItem(commentsKey) || '[]'); } catch (e) { return []; }
+      }
+
       const pairs = [
         [document.getElementById('starBtn'), document.getElementById('starLabel'), document.getElementById('starCount')],
         [document.getElementById('cardStarBtn'), document.getElementById('cardStarLabel'), document.getElementById('cardStarCount')]
       ];
       function renderStars() {
+        const total = loadComments().length + (starred ? 1 : 0);
         pairs.forEach(([btn, lbl, cnt]) => {
           if (!btn) return;
           btn.style.borderColor = starred ? 'var(--border-mint)' : '';
           btn.style.background = starred ? 'var(--mint-soft)' : '';
           if (lbl) lbl.textContent = starred ? 'Starred' : 'Star';
-          if (cnt) cnt.textContent = starred ? '1' : '0';
+          if (cnt) cnt.textContent = String(total);
         });
       }
       pairs.forEach(([btn]) => {
@@ -895,12 +900,10 @@
       const nameEl = document.getElementById('commentName');
       const textEl = document.getElementById('commentText');
       const listEl = document.getElementById('commentList');
-      function loadComments() {
-        try { return JSON.parse(localStorage.getItem(commentsKey) || '[]'); } catch (e) { return []; }
-      }
       function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
       function renderComments() {
         const items = loadComments();
+        renderStars();
         if (!items.length) {
           listEl.innerHTML = '<div style="color:var(--muted);font-size:0.84rem;">No comments yet. Be the first!</div>';
           return;
