@@ -53,20 +53,36 @@
     .page-head p { margin: 0; color: var(--muted); }
 
     .release-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 26px; margin-bottom: 20px; backdrop-filter: blur(12px); }
-    .rel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-    .rel-title { display: flex; align-items: center; gap: 10px; font-size: 1.35rem; font-weight: 700; }
+    .rel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .rel-title { display: flex; align-items: center; gap: 10px; font-size: 1.4rem; font-weight: 700; }
     .badge { font-size: 0.74rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--mint-soft); color: var(--mint); border: 1px solid var(--border-mint); }
-    .rel-date { font-size: 0.84rem; color: var(--muted); }
-    .assets { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 14px; }
-    .asset {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
-      background: rgba(7, 12, 17, 0.55); font-size: 0.84rem; transition: border-color 0.15s ease;
+    .rel-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .rel-meta a { color: var(--mint); }
+    .rel-body {
+      background: rgba(7, 12, 17, 0.72); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; margin: 0 0 18px; font-family: var(--mono); font-size: 0.8rem;
+      color: var(--text); white-space: pre-wrap; line-height: 1.6; overflow-x: auto;
     }
-    body.light .asset { background: #fff; }
-    .asset:hover { border-color: var(--border-mint); }
-    .asset-name { font-family: var(--mono); font-size: 0.8rem; word-break: break-all; }
-    .asset-size { font-size: 0.74rem; color: var(--muted); white-space: nowrap; }
+    body.light .rel-body { background: #f1f5f9; }
+    .assets-head { display: flex; align-items: center; gap: 8px; font-size: 0.96rem; font-weight: 700; margin-bottom: 10px; }
+    .count-pill { font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--mint-soft); color: var(--mint); }
+    .assets-list { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .asset-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 14px; border-bottom: 1px solid var(--border);
+      background: rgba(7, 12, 17, 0.55); font-size: 0.84rem;
+    }
+    .asset-row:last-child { border-bottom: 0; }
+    body.light .asset-row { background: #fff; }
+    .asset-link { display: inline-flex; align-items: center; gap: 8px; color: var(--mint); font-weight: 600; font-family: var(--mono); font-size: 0.82rem; }
+    .asset-link:hover { text-decoration: underline; }
+    .asset-right { display: inline-flex; align-items: center; gap: 12px; font-size: 0.76rem; color: var(--muted); }
+    .sha { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .copy-sha {
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+      border-radius: 6px; padding: 2px 7px; font-size: 0.7rem; font-family: var(--sans); cursor: pointer;
+    }
+    .copy-sha:hover, .copy-sha.copied { border-color: var(--mint); color: var(--mint); }
 
     footer { margin-top: 40px; border-top: 1px solid var(--border); padding: 22px 0 34px; color: var(--muted); font-size: 0.84rem; }
     .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
@@ -135,25 +151,55 @@
           el.innerHTML = '<div class="release-card">No releases found.</div>';
           return;
         }
-        el.innerHTML = list.map((r, i) => `
+        el.innerHTML = list.map((r, i) => {
+          const assets = r.assets || [];
+          const totalCount = assets.length + (r.zipball_url ? 1 : 0) + (r.tarball_url ? 1 : 0);
+          const bodyHtml = r.body ? `<pre class="rel-body">${r.body.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>` : '';
+          const author = r.author ? r.author.login : 'github-actions';
+          return `
           <section class="release-card">
             <div class="rel-head">
               <div class="rel-title">
                 <span>${r.name || r.tag_name}</span>
                 ${i === 0 ? '<span class="badge">Latest</span>' : ''}
               </div>
-              <div class="rel-date">${new Date(r.published_at).toLocaleDateString()}</div>
+              <a class="rel-meta" style="margin:0;color:var(--mint)" href="${r.html_url}" target="_blank" rel="noopener">${r.tag_name}</a>
             </div>
-            <div class="assets">
-              ${(r.assets || []).map(a => `
-                <a class="asset" href="${a.browser_download_url}" target="_blank" rel="noopener">
-                  <span class="asset-name">${a.name}</span>
-                  <span class="asset-size">${fmtBytes(a.size)}</span>
-                </a>
-              `).join('')}
+            <div class="rel-meta">
+              <span>${author} released on ${new Date(r.published_at).toLocaleDateString()}</span>
+              <span>·</span>
+              <a href="${r.html_url}" target="_blank" rel="noopener">View on GitHub ↗</a>
             </div>
-          </section>
-        `).join('');
+            ${bodyHtml}
+            <div class="assets-head">
+              <span>Assets</span>
+              <span class="count-pill">${totalCount}</span>
+            </div>
+            <div class="assets-list">
+              ${assets.map(a => {
+                const sha = a.digest ? a.digest : '';
+                return `
+                <div class="asset-row">
+                  <a class="asset-link" href="${a.browser_download_url}" target="_blank" rel="noopener">
+                    <animate-icons name="code" size="15"></animate-icons>
+                    <span>${a.name}</span>
+                  </a>
+                  <div class="asset-right">
+                    ${sha ? `<span class="sha" title="${sha}">${sha}</span><button class="copy-sha" type="button" data-sha="${sha}">Copy</button>` : ''}
+                    <span>${fmtBytes(a.size)}</span>
+                  </div>
+                </div>`;
+              }).join('')}
+              ${r.zipball_url ? `<div class="asset-row"><a class="asset-link" href="${r.zipball_url}" target="_blank" rel="noopener"><animate-icons name="layers" size="15"></animate-icons><span>Source code (zip)</span></a><div class="asset-right"><span>Source</span></div></div>` : ''}
+              ${r.tarball_url ? `<div class="asset-row"><a class="asset-link" href="${r.tarball_url}" target="_blank" rel="noopener"><animate-icons name="layers" size="15"></animate-icons><span>Source code (tar.gz)</span></a><div class="asset-right"><span>Source</span></div></div>` : ''}
+            </div>
+          </section>`;
+        }).join('');
+        el.querySelectorAll('.copy-sha').forEach(btn => btn.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(btn.dataset.sha);
+          const orig = btn.textContent; btn.textContent = 'Copied!'; btn.classList.add('copied');
+          setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+        }));
       } catch (e) {
         el.innerHTML = '<div class="release-card">Unable to load releases. View on <a style="color:var(--mint)" href="https://github.com/nuzlee/munumail/releases" target="_blank" rel="noopener">GitHub Releases</a>.</div>';
       }
