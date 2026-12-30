@@ -735,24 +735,42 @@
     </section>
 
     <!-- Star Rating Card -->
-    <section class="glass-card" id="feedback" style="text-align:center;">
-      <div style="display:inline-flex;align-items:center;gap:10px;margin-bottom:6px;">
-        <animate-icons name="star" size="24" style="color:var(--mint);"></animate-icons>
-        <h2 style="margin:0;font-size:1.45rem;" data-en="Rate MunuMail" data-my="Nilai MunuMail">Rate MunuMail</h2>
+    <section class="glass-card" id="feedback">
+      <div class="split-card" style="align-items:center;">
+        <div style="text-align:center;">
+          <div style="display:inline-flex;align-items:center;gap:10px;margin-bottom:6px;">
+            <animate-icons name="star" size="24" style="color:var(--mint);"></animate-icons>
+            <h2 style="margin:0;font-size:1.45rem;" data-en="Rate MunuMail" data-my="Nilai MunuMail">Rate MunuMail</h2>
+          </div>
+          <p style="margin:0 0 18px;color:var(--muted);font-size:0.9rem;"
+             data-en="Choose your rating from 1 to 5 stars."
+             data-my="Pilih penilaian anda daripada 1 hingga 5 bintang.">
+            Choose your rating from 1 to 5 stars.
+          </p>
+          <div id="starPicker" style="display:inline-flex;gap:10px;margin-bottom:14px;" role="group" aria-label="Star rating">
+            <button type="button" class="rate-star" data-val="1" aria-label="1 star" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
+            <button type="button" class="rate-star" data-val="2" aria-label="2 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
+            <button type="button" class="rate-star" data-val="3" aria-label="3 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
+            <button type="button" class="rate-star" data-val="4" aria-label="4 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
+            <button type="button" class="rate-star" data-val="5" aria-label="5 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
+          </div>
+          <div id="rateStatus" style="font-size:0.88rem;color:var(--muted);min-height:22px;"></div>
+        </div>
+
+        <div style="padding:18px 20px;border-radius:14px;border:1px solid var(--border);background:var(--bg-card-2);">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;">
+            <div>
+              <span id="avgRating" style="font-size:2rem;font-weight:800;color:var(--mint);line-height:1;">0.0</span>
+              <span style="font-size:0.9rem;color:var(--muted);">/ 5</span>
+            </div>
+            <div style="text-align:right;">
+              <div id="totalRatings" style="font-size:0.95rem;font-weight:700;">0 ratings</div>
+              <div style="font-size:0.74rem;color:var(--muted);" data-en="All users (live)" data-my="Semua pengguna (langsung)">All users (live)</div>
+            </div>
+          </div>
+          <div id="ratingBars" style="display:grid;gap:7px;"></div>
+        </div>
       </div>
-      <p style="margin:0 0 18px;color:var(--muted);font-size:0.9rem;"
-         data-en="Choose your rating from 1 to 5 stars."
-         data-my="Pilih penilaian anda daripada 1 hingga 5 bintang.">
-        Choose your rating from 1 to 5 stars.
-      </p>
-      <div id="starPicker" style="display:inline-flex;gap:10px;margin-bottom:14px;" role="group" aria-label="Star rating">
-        <button type="button" class="rate-star" data-val="1" aria-label="1 star" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
-        <button type="button" class="rate-star" data-val="2" aria-label="2 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
-        <button type="button" class="rate-star" data-val="3" aria-label="3 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
-        <button type="button" class="rate-star" data-val="4" aria-label="4 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
-        <button type="button" class="rate-star" data-val="5" aria-label="5 stars" style="background:none;border:0;font-size:2.2rem;cursor:pointer;color:rgba(148,163,184,0.4);transition:color .15s,transform .15s;">★</button>
-      </div>
-      <div id="rateStatus" style="font-size:0.88rem;color:var(--muted);min-height:22px;"></div>
     </section>
 
     <!-- CTA Banner -->
@@ -887,6 +905,49 @@
           statusEl.textContent = '';
         }
       }
+      const FB_URL = 'https://munumail-6a2e3-default-rtdb.asia-southeast1.firebasedatabase.app/ratings.json';
+      let dist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+
+      function renderStats() {
+        const avgEl = document.getElementById('avgRating');
+        const totEl = document.getElementById('totalRatings');
+        const barsEl = document.getElementById('ratingBars');
+        const total = dist[1] + dist[2] + dist[3] + dist[4] + dist[5];
+        const sum = dist[1]*1 + dist[2]*2 + dist[3]*3 + dist[4]*4 + dist[5]*5;
+        if (avgEl) avgEl.textContent = total ? (sum / total).toFixed(1) : '0.0';
+        if (totEl) totEl.textContent = total === 1 ? '1 rating' : `${total} ratings`;
+        if (barsEl) {
+          barsEl.innerHTML = [5, 4, 3, 2, 1].map(n => {
+            const count = dist[n] || 0;
+            const pct = total ? (count / total) * 100 : 0;
+            return `
+              <div style="display:grid;grid-template-columns:28px 1fr 28px;align-items:center;gap:8px;font-size:0.78rem;color:var(--muted);">
+                <span>${n}★</span>
+                <div style="height:8px;border-radius:999px;background:rgba(148,163,184,0.16);overflow:hidden;">
+                  <div style="height:100%;width:${pct}%;background:var(--mint);border-radius:999px;transition:width .25s ease;"></div>
+                </div>
+                <span style="text-align:right;color:var(--text);font-weight:600;">${count}</span>
+              </div>`;
+          }).join('');
+        }
+      }
+
+      async function loadRatings() {
+        try {
+          const r = await fetch(FB_URL, { cache: 'no-store' });
+          if (!r.ok) return;
+          const data = await r.json();
+          const next = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+          if (data && typeof data === 'object') {
+            Object.values(data).forEach(v => {
+              const n = parseInt(v, 10);
+              if (n >= 1 && n <= 5) next[n]++;
+            });
+          }
+          dist = next;
+          renderStats();
+        } catch (e) {}
+      }
 
       if (hBtn) {
         hBtn.addEventListener('click', () => {
@@ -901,21 +962,33 @@
         const val = parseInt(s.dataset.val, 10);
         s.addEventListener('mouseenter', () => { if (rating === 0) paintStars(val); });
         s.addEventListener('mouseleave', () => { if (rating === 0) paintStars(0); });
-        s.addEventListener('click', () => {
+        s.addEventListener('click', async () => {
           if (rating > 0) return; // one-way lock
           rating = val;
           starred = true;
           localStorage.setItem(rateKey, String(val));
           localStorage.setItem(starKey, '1');
+          dist[val] = (dist[val] || 0) + 1;
           paintStars(rating);
           renderHeader();
           renderStatus();
+          renderStats();
+          try {
+            await fetch(FB_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(val)
+            });
+            loadRatings();
+          } catch (e) {}
         });
       });
 
       renderHeader();
       paintStars(rating);
       renderStatus();
+      renderStats();
+      loadRatings();
     })();
   </script>
 </body>
