@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Docs — munumail</title>
-  <link rel="icon" type="image/webp" href="logo.webp" />
+  <link rel="icon" type="image/png" href="favicon.png" sizes="128x128" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -91,6 +91,7 @@
       <div class="nav-right">
         <div class="lang-toggle"><button type="button" class="active" data-lang="en">EN</button><button type="button" data-lang="my">BM</button></div>
         <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle theme"><animate-icons name="moon" size="16"></animate-icons></button>
+        <a class="gh-pill" href="https://github.com/nuzlee/munumail" target="_blank" rel="noopener" title="Star nuzlee/munumail on GitHub"><animate-icons name="star" size="15"></animate-icons><span>Star</span><span id="starCount" style="color:var(--mint);font-weight:700;">—</span></a>
         <a class="gh-pill" href="https://github.com/nuzlee/munumail" target="_blank" rel="noopener"><animate-icons name="github" size="16"></animate-icons><span>View on GitHub</span></a>
       </div>
     </div>
@@ -133,6 +134,15 @@
     }));
     document.getElementById('themeBtn').addEventListener('click', () => document.body.classList.toggle('light'));
     loadDocs('en');
+    fetch('https://api.github.com/repos/nuzlee/munumail')
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (d && typeof d.stargazers_count === 'number') {
+          const el = document.getElementById('starCount');
+          if (el) el.textContent = d.stargazers_count.toLocaleString();
+        }
+      })
+      .catch(() => {});
   </script>
 </body>
 </html>
