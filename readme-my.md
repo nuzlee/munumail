@@ -6,7 +6,7 @@ Tangkap, pratonton, uji dan urus e-mel semasa pembangunan — tanpa pelayan mel 
 
 🌐 [English](README.md) · **Bahasa Melayu** · [Docs (EN)](https://nuzlee.github.io/munumail/#docs) · [Docs (MY)](https://nuzlee.github.io/munumail/#docs)
 
-![MunuMail Web UI](docs/preview.webp?v=1)
+![MunuMail Web UI](docs/preview.webp?v=2)
 
 ## ✨ Kenapa MunuMail
 
