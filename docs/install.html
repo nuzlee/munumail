@@ -11,31 +11,31 @@
   <script src="https://cdn.jsdelivr.net/npm/@animateicons/vanilla/dist/cdn/lucide.js"></script>
   <style>
     :root {
-      --bg: #070d12; --bg-card: rgba(13, 24, 29, 0.72); --bg-card-2: rgba(10, 18, 24, 0.82);
-      --border: rgba(148, 163, 184, 0.14); --border-mint: rgba(110, 231, 183, 0.34);
-      --text: #f1f5f9; --muted: #94a3b8; --mint: #6ee7b7; --mint-bright: #86efac;
-      --mint-soft: rgba(52, 211, 153, 0.14);
+      --bg: #fffbf7; --bg-card: #ffffff; --bg-card-2: #f8f6ff;
+      --border: #e6defc; --border-mint: #c9baff;
+      --text: #18182b; --muted: #5d5b72; --mint: #6d4aff; --mint-bright: #8b6dff;
+      --mint-soft: #f2efff;
       --sans: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     }
     body.light {
-      --bg: #f3f7f5; --bg-card: rgba(255, 255, 255, 0.88); --bg-card-2: rgba(241, 245, 249, 0.9);
-      --border: rgba(15, 23, 42, 0.12); --border-mint: rgba(16, 185, 129, 0.42);
-      --text: #0f172a; --muted: #475569; --mint: #059669; --mint-bright: #10b981;
-      --mint-soft: rgba(16, 185, 129, 0.12);
+      --bg: #fffbf7; --bg-card: #ffffff; --bg-card-2: #f8f6ff;
+      --border: #e6defc; --border-mint: #c9baff;
+      --text: #18182b; --muted: #5d5b72; --mint: #6d4aff; --mint-bright: #8b6dff;
+      --mint-soft: #f2efff;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0; font-family: var(--sans); color: var(--text); line-height: 1.55; min-height: 100vh;
-      background: radial-gradient(640px 380px at 82% 14%, rgba(52, 211, 153, 0.18), transparent 62%),
-        radial-gradient(520px 320px at 14% 70%, rgba(16, 185, 129, 0.12), transparent 66%), var(--bg);
+      background: radial-gradient(760px 420px at 88% 8%, rgba(109, 74, 255, 0.12), transparent 62%),
+        radial-gradient(640px 360px at 10% 80%, rgba(255, 107, 74, 0.08), transparent 66%), var(--bg);
     }
     a { color: inherit; text-decoration: none; }
     animate-icons { display: inline-flex; align-items: center; justify-content: center; }
     .container { width: min(1120px, 92%); margin: 0 auto; }
 
-    header { position: sticky; top: 0; z-index: 30; backdrop-filter: blur(14px); background: rgba(7, 13, 18, 0.65); border-bottom: 1px solid var(--border); }
-    body.light header { background: rgba(243, 247, 245, 0.8); }
+    header { position: sticky; top: 0; z-index: 30; backdrop-filter: blur(14px); background: rgba(255, 251, 247, 0.86); border-bottom: 1px solid var(--border); }
+    body.light header { background: rgba(255, 251, 247, 0.86); }
     .nav { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 16px; }
     .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.08rem; }
     .brand-icon { width: 46px; height: 46px; border-radius: 10px; overflow: hidden; }
