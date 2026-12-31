@@ -8,6 +8,14 @@ Tangkap, pratonton, uji dan urus e-mel semasa pembangunan — tanpa pelayan mel 
 
 ![MunuMail Web UI](docs/preview.gif?v=4)
 
+## ✨ Kenapa MunuMail
+
+- **Multi-projek & UAT Auth (`--uat-auth`)** — Pengasingan inbox mengikut pengguna/projek dengan skop padam-semua yang tidak menjejaskan projek lain.
+- **Auto-config Projek** — Kesan dan kemas kini tetapan SMTP secara automatik dalam `.env`, `.env.local`, dan `application.properties`, serta urus mail relay Laragon yang bertindih (`--list-relays` / `--disable-relays` / `--enable-relays`).
+- **Pratonton & Carian Lengkap** — Tab HTML, Plain Text, Headers, Raw, Attachments, pratonton Desktop/Tablet/Mobile, carian pantas (`/`), kemas kini masa nyata (SSE), dan **ekstrak kod OTP** satu klik.
+- **Semakan QA Terbina Dalam** — **HTML Check** dengan donut chart (skor keserasian, lulus vs amaran, sokongan Outlook / Gmail / Apple Mail), **Link Check** dengan lencana CDN/Asset/Link & fallback `GET`, serta API semakan spam **Rspamd** (`--rspamd-url`).
+- **Integrasi Pembangun & Pasukan** — SMTP dengan `STARTTLS`, SSL/TLS (`--smtp-tls`), accept-any `AUTH`, **POP3** (`--pop3-port`), **Webhook** (`--webhook-url`), **SMTP Relay** (`--smtp-relay`), **Tags API**, dan pruning automatik (`--max`, lalai `500`).
+
 ## 🚀 Pasang
 
 ### Windows (Laragon / XAMPP / DevBox Pro)

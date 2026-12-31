@@ -8,6 +8,14 @@ Capture, preview, test, and manage emails during development — no real mail se
 
 ![MunuMail Web UI](docs/preview.gif?v=4)
 
+## ✨ Why MunuMail
+
+- **Multi-project & UAT Auth (`--uat-auth`)** — Per-user / per-project inbox isolation with scoped delete-all so Project A never affects Project B.
+- **Zero-effort Project Auto-config** — Automatically detects and updates SMTP settings in `.env`, `.env.local`, and `application.properties`, plus manages conflicting Laragon mail relays (`--list-relays` / `--disable-relays` / `--enable-relays`).
+- **Full Email Preview & Search** — HTML, Plain Text, Headers, Raw source, Attachments, Desktop/Tablet/Mobile viewport preview, instant search (`/`), real-time SSE updates, and one-click **OTP code extraction**.
+- **Built-in QA Checks** — **HTML Check** with donut charts (compatibility score, passed vs warnings, Outlook / Gmail / Apple Mail support), **Link Check** with CDN/Asset/Link badges & ranged `GET` fallback, plus **Rspamd** spam check API (`--rspamd-url`).
+- **Developer & Team Integrations** — SMTP with `STARTTLS`, implicit SSL/TLS (`--smtp-tls`), accept-any `AUTH`, **POP3** (`--pop3-port`), **Webhook** (`--webhook-url`), **SMTP Relay** (`--smtp-relay`), **Tags API**, and automatic pruning (`--max`, default `500`).
+
 ## 🚀 Install
 
 ### Windows (Laragon / XAMPP / DevBox Pro)
