@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/@animateicons/vanilla/dist/cdn/lucide.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@animateicons/vanilla/dist/cdn/lucide.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
     :root {
       --bg: #070d12; --bg-card: rgba(13, 24, 29, 0.72); --border: rgba(148, 163, 184, 0.14);
@@ -115,11 +115,19 @@
     const contentEl = document.getElementById('docsContent');
     async function loadDocs(lang) {
       const file = lang === 'my' ? 'docs-my.md' : 'docs-eng.md';
+      const cacheKey = 'munumail_doc_' + file;
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached && window.marked) {
+        contentEl.innerHTML = marked.parse(cached);
+        return;
+      }
       contentEl.innerHTML = '<p style="color:var(--muted)">Loading ' + file + '...</p>';
       try {
-        const res = await fetch(file);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const md = await res.text();
+        const md = cached || await (await fetch(file)).text();
+        if (!cached) sessionStorage.setItem(cacheKey, md);
+        if (!window.marked) {
+          await new Promise(r => window.addEventListener('load', r, { once: true }));
+        }
         contentEl.innerHTML = marked.parse(md);
       } catch (e) {
         contentEl.innerHTML = '<p>Unable to load documentation. View directly on <a href="https://github.com/nuzlee/munumail/blob/main/docs/' + file + '" target="_blank" rel="noopener">GitHub</a>.</p>';
