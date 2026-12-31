@@ -177,9 +177,45 @@ sudo mv munumail /usr/local/bin/munumail</pre>
       </div>
 
       <div class="tab-panel" id="tab-docker">
+        <div class="note" data-en="Save the docker-compose.yml below inside the project directory (alongside Dockerfile), then run docker compose up -d." data-my="Simpan docker-compose.yml di bawah dalam direktori projek (bersama Dockerfile), kemudian jalankan docker compose up -d.">
+          Save the docker-compose.yml below inside the project directory (alongside Dockerfile), then run docker compose up -d.
+        </div>
         <div class="code-shell">
-          <div class="code-top"><span>Docker Compose</span><button class="copy-btn" type="button">Copy</button></div>
-          <pre>docker compose up -d</pre>
+          <div class="code-top"><span>docker-compose.yml</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre>services:
+  munumail:
+    build: .
+    container_name: munumail
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:2106:2106"   # SMTP
+      - "127.0.0.1:8687:8687"   # Web UI &amp; REST API
+      - "127.0.0.1:1110:1110"   # POP3 (optional)
+    environment:
+      - MUNUMAIL_HOST=0.0.0.0
+      - MUNUMAIL_SMTP_PORT=2106
+      - MUNUMAIL_HTTP_PORT=8687
+      - MUNUMAIL_MAX=500
+      # - MUNUMAIL_POP3_PORT=1110
+      # - MUNUMAIL_UI_AUTH=admin:secret
+    volumes:
+      - munumail_data:/root/.config/munumail
+
+volumes:
+  munumail_data:</pre>
+        </div>
+        <div class="code-shell">
+          <div class="code-top"><span>Docker Compose Commands</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre># Start in background (build image if needed)
+docker compose up -d --build
+
+# View logs
+docker compose logs -f munumail
+
+# Stop &amp; remove container
+docker compose down
+
+# Web UI: http://127.0.0.1:8687  |  SMTP: 127.0.0.1:2106</pre>
         </div>
       </div>
     </section>
