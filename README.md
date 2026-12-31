@@ -6,7 +6,7 @@ Capture, preview, test, and manage emails during development — no real mail se
 
 🌐 **English** · [Bahasa Melayu](readme-my.md) · [Docs (EN)](https://nuzlee.github.io/munumail/#docs) · [Docs (MY)](https://nuzlee.github.io/munumail/#docs)
 
-![MunuMail Web UI](docs/preview.gif?v=6)
+![MunuMail Web UI](docs/preview.webp?v=1)
 
 ## ✨ Why MunuMail
 
